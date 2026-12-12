@@ -75,6 +75,19 @@ h1{overflow-wrap:anywhere;text-wrap:balance}
 @media(max-width:510px){.order{width:73px;font-size:13px;padding:0}body.play h1{font-size:20px}main{bottom:6%}}
 
 
+#thermo{display:flex;gap:13px;align-items:center;justify-content:center;margin:10px auto 0;color:#ffecb0;font:bold 15px/1.2 Consolas,monospace;letter-spacing:.04em}
+#thermo div{width:clamp(94px,19vw,196px);height:10px;border-radius:9px;background:#201425c9;border:1px solid #ffdfa060;overflow:hidden}
+#thermo i{height:100%;display:block;background:linear-gradient(90deg,#ffe5a0,#ff9943,#ff502a);transform:scaleX(var(--heat,0));transform-origin:left;border-radius:9px}
+#degrees{text-align:right;min-width:62px}
+.handle{touch-action:none;cursor:grab;background:#72371c42;color:white;font-size:21px;font-weight:800;user-select:none;width:56px;height:56px}
+.handle:active{cursor:grabbing}
+.handle:before{background:#f5ad2247;border-color:#ffda85;border-width:2px}
+.handle:after{border-color:#ffdf6e}
+[data-scene="bake"] main{bottom:max(2.9%,env(safe-area-inset-bottom))}
+[data-scene="bake"] .primary{margin-top:10px}
+@media(max-height:540px){[data-scene="bake"] #hint{display:none}[data-scene="bake"] #thermo{margin-top:4px}[data-scene="bake"] .primary{padding-block:5px}}
+
+
 </style>
 <body>
 <canvas id="stage" aria-label="深夜的学生书桌，可拖动画面，滚轮或双指缩放"></canvas>
@@ -90,6 +103,7 @@ h1{overflow-wrap:anywhere;text-wrap:balance}
 <div id="kicker">MIDNIGHT ON MY DESK</div>
 <h1 id="caption">桌角的零点计划</h1>
 <p id="hint"></p>
+<div id="thermo" hidden><span id="degrees"></span><div><i></i></div><span id="setting"></span></div>
 <div id="actions"><button class="minor" id="secondary" hidden></button><button id="action" class="primary">关灯睡觉</button></div>
 </main>
 <div id="toast" role="status" hidden></div>
@@ -328,278 +342,6 @@ function createHomework() {
   root.userData.trainPoint = new T.Vector3(1.52,height(1.52,1.46),1.46);
   return root;
 }
-
-</script><script>
-// Local +X points down the line. All carriage positions are measured in track length.
-function createRailway() {
-  const T = THREE, {PI, sin, cos, hypot} = Math, tau = PI * 2;
-  const railway = new T.Group(), V = (x,y,z) => new T.Vector3(x,y,z);
-  railway.name = '午夜礼物列车';
-  const rx = 5.65, rz = 3.25, steps = 960, distances = [0];
-  for (let i = 1; i <= steps; i++) {
-    const a = (i-.5) * tau / steps;
-    distances.push(distances[i-1] + hypot(rx*sin(a),rz*cos(a))*tau/steps);
-  }
-  const length = distances[steps];
-  function angle(s) {
-    s = (s % length + length) % length;
-    let i = 0, j = steps;
-    while (j-i > 1) {
-      const k = (j+i)>>1;
-      if (s < distances[k]) j = k; else i = k;
-    }
-    return tau/steps * (i + (s-distances[i]) / (distances[j]-distances[i]));
-  }
-  const yaw = a => Math.atan2(rz*cos(a),rx*sin(a));
-  const red = 0xd92736, cherry = 0x952337, gold = 0xffbe4e, brass = 0xd08135;
-  const ink = 0x202137, teal = 0x156469, milk = 0xffedbb, coal = 0x2d324a;
-  const enamel = new T.MeshStandardMaterial({vertexColors:true, roughness:.43,metalness:.09});
-  const shine = new T.MeshBasicMaterial({vertexColors:true});
-  const cube = new T.BoxGeometry(), ball = new T.SphereGeometry(1,12,9);
-  const drum = new T.CylinderGeometry(1,1,1,20);
-  const loop = new T.TorusGeometry(1,.14,6,16);
-  // Bake the rigid components into one colored mesh per vehicle.
-  function batch(draw) {
-    const positions=[], normals=[], colors=[], indices=[];
-    const matrix = new T.Matrix4(), normal = new T.Matrix3(), tmp=V(), tint=new T.Color();
-    function add(geo,c,x,y,z,w,h,d,ax=0,ay=0,az=0) {
-      const start=positions.length/3, {position:p,normal:n}=geo.attributes;
-      matrix.makeRotationFromEuler(new T.Euler(ax,ay,az)).scale(V(w,h,d)).setPosition(x,y,z);
-      normal.getNormalMatrix(matrix);
-      tint.set(c);
-      for (let i=0;i<p.count;i++) {
-        tmp.fromBufferAttribute(p,i).applyMatrix4(matrix).toArray(positions,positions.length);
-        tmp.fromBufferAttribute(n,i).applyNormalMatrix(normal).toArray(normals,normals.length);
-        colors.push(tint.r,tint.g,tint.b);
-      }
-      for (const i of geo.index.array) indices.push(start+i);
-    }
-    draw((...args)=>add(cube,...args), (...args)=>add(drum,...args),
-         (...args)=>add(ball,...args), (...args)=>add(loop,...args), add);
-    const geo=new T.BufferGeometry();
-    for (const [name,data] of [['position',positions],['normal',normals],['color',colors]]) {
-      geo.setAttribute(name,new T.Float32BufferAttribute(data,3));
-    }
-    geo.setIndex(indices);
-    return geo;
-  }
-  function mesh(group,geo,material=enamel) {
-    const m=new T.Mesh(geo,material);
-    group.add(m);
-    return m;
-  }
-  const gauge=.216, railY=.069;
-  const track = batch((box,cylinder,oval,ring,add)=>{
-    for (let i=0;i<106;i++){
-      const a=angle(length*i/106), y=yaw(a), x=rx*cos(a), z=rz*sin(a);
-      box([0x69403b,0x754133,0x533240][i%3],x,.024,z,.133,.046,.687,0,y);
-      for (const off of [-.283,.283])
-        box(brass,x+off*sin(y),.05,z+off*cos(y),.035,.011,.034,0,y);
-    }
-    for (const off of [-gauge,gauge]) {
-      const path=[];
-      for (let i=0;i<120;i++){
-        const a=i*tau/120, y=yaw(a);
-        path.push(V(rx*cos(a)+off*sin(y),railY,rz*sin(a)+off*cos(y)));
-      }
-      const curve=new T.CatmullRomCurve3(path,true);
-      add(new T.TubeGeometry(curve,216,.027,8,true),0xd69e68,0,0,0,1,1,1);
-      add(new T.TubeGeometry(curve,216,.011,6,true),0xffdb90,0,.02,0,1,1,1);
-    }
-  });
-  mesh(railway,track).visible=false;
-  const vehicles=[0,1,2].map(i=>{
-    const group=new T.Group();
-    railway.add(group);
-    group.name=['星星号','礼物车厢','小熊车厢'][i];
-    return group;
-  });
-  const [engine,...cars]=vehicles;
-  function chassis(box,i){
-    const len=i ? .985 : 1.27;
-    box(ink,0,.3,0,len-.05,.114,.378);
-    box(i ? teal : cherry,0,.37,0,len,.09,.57);
-    box(gold,0,.406,0,len+.009,.023,.58);
-    for (const d of [-1,1]) box(coal,d*len/2,.302,0,.167,.05,.15);
-  }
-  mesh(engine,batch((box,cyl,oval,ring,add)=>{
-    chassis(box,0);
-    // Candy red boiler, brass bands, funnel and bell.
-    cyl(red,.18,.614,0,.22,.783,.22,0,0,PI/2);
-    for(const x of [-.14,.011,.34,.526]) cyl(gold,x,.614,0,.228,.035,.228,0,0,PI/2);
-    cyl(coal,.557,.614,0,.195,.093,.195,0,0,PI/2);
-    cyl(brass,.61,.614,0,.139,.06,.139,0,0,PI/2);
-    cyl(gold,.644,.614,0,.113,.031,.113,0,0,PI/2);
-    cyl(ink,.368,.882,0,.087,.214,.087);
-    cyl(brass,.368,.836,0,.108,.039,.108);
-    add(new T.CylinderGeometry(.145,.084,.127,18),coal,.368,.942,0,1,1,1);
-    cyl(gold,.368,1.013,0,.151,.049,.151);
-    cyl(ink,.368,1.04,0,.119,.01,.119);
-    oval(gold,.063,.848,0,.089,.093,.089);
-    cyl(brass,.063,.83,0,.107,.032,.107);
-    box(red,-.391,.643,0,.424,.494,.524);
-    box(gold,-.391,.559,0,.44,.023,.542);
-    for(const s of [-1,1]){
-      const z=s*.262;
-      box(brass,-.392,.729,z,.307,.244,.024);
-      box(coal,-.392,.729,z,.275,.206,.03);
-      box(red,-.392,.728,z,.022,.223,.052);
-      box(gold,-.584,.646,z,.025,.49,.029);
-      box(gold,-.198,.646,z,.025,.49,.029);
-      cyl(gold,.625,.328,.18*s,.051,.092,.051,0,0,PI/2);
-      cyl(ink,.678,.328,.18*s,.054,.039,.054,0,0,PI/2);
-      // Gold grab rails.
-      cyl(gold,.174,.603,.236*s,.015,.62,.015,0,0,PI/2);
-    }
-    box(brass,-.394,.88,0,.56,.056,.644);
-    box(teal,-.394,.921,0,.574,.063,.664);
-    oval(teal,-.394,.948,0,.292,.063,.335);
-    box(gold,-.396,.696,0,.46,.23,.414);
-    for(let i=-2;i<3;i++) box(red,.657,.231,.094*i,.059,.16,.053,0,0,.32);
-  }));
-  mesh(engine,batch((box,cyl,oval)=>{
-    oval(0xfff8bc,.665,.614,0,.036,.091,.091);
-    for (const s of [-1,1]){
-      box(0xffcf68,-.392,.728,s*.279,.234,.165,.004);
-      box(0xffdf86,-.163,.7,s*.108,.009,.174,.153);
-    }
-  }),shine);
-  cars.forEach((car,i)=>mesh(car,batch((box,cyl,oval,ring)=>{
-    chassis(box,i+1);
-    for(const s of [-1,1]){
-      box(i ? teal:cherry,0,.481,s*.256,.976,.135,.042);
-      box(gold,0,.546,s*.256,.99,.027,.053);
-      box(i ? teal:cherry,s*.469,.481,0,.046,.135,.522);
-      for(const x of [-.414,0,.414]) oval(gold,x,.48,s*.278,.021,.021,.011);
-    }
-    function gift(x,y,z,w,h,d,paper,ribbon) {
-      box(paper,x,y+h/2,z,w,h,d);
-      box(paper,x,y+h-.028,z,w+.019,.062,d+.019);
-      box(ribbon,x,y+h/2,z,.071,h+.017,d+.026);
-      box(ribbon,x,y+h/2,z,w+.026,h+.02,.071);
-      for (const s of [-1,1])
-        ring(ribbon,x+s*.057,y+h+.038,z,.061,.028,.078,0,0,s*.421);
-      oval(ribbon,x,y+h+.027,z,.041,.044,.044);
-    }
-    if (!i){
-      // Leave room for a parcel to be delivered by the crane.
-      for (let j=-2;j<=2;j++) box(j%2 ? 0xa95736:0xb76c46,j*.175,.415,0,.171,.01,.454);
-    } else {
-      gift(-.222,.425,0,.39,.391,.401,0xf49a3c,cherry);
-      const fur=0xd98a51;
-      oval(fur,.22,.588,0,.166,.162,.166);
-      oval(red,.22,.66,0,.186,.052,.171);
-      oval(fur,.22,.817,0,.201,.176,.171);
-      oval(milk,.22,.77,.154,.088,.063,.043);
-      oval(ink,.22,.797,.19,.03,.021,.017);
-      for(const d of [-1,1]){
-        oval(fur,.22+d*.148,.945,0,.079,.077,.064);
-        oval(0xf99787,.22+d*.148,.946,.048,.049,.043,.025);
-        oval(ink,.22+d*.084,.838,.151,.017,.021,.013);
-        oval(fur,.22+d*.115,.59,.18,.061,.063,.09);
-      }
-    }
-  })));
-
-  const stamp = new T.Object3D();
-  function instances(geo,material,n) {
-    const m=new T.InstancedMesh(geo,material,n);
-    m.instanceMatrix.setUsage(T.DynamicDrawUsage);
-    m.frustumCulled=false;
-    railway.add(m);
-    return m;
-  }
-  const wheels=instances(batch((box,cyl)=>{
-    for (const d of [-1,1]){
-      cyl(ink,0,0,d*1.8,1,.514,1,PI/2);
-      cyl(brass,0,0,d*2.054,.865,.045,.865,PI/2);
-      cyl(red,0,0,d*2.085,.724,.044,.724,PI/2);
-      for (let j=0;j<3;j++) box(gold,0,0,d*2.12,1.447,.088,.038,0,0,j*PI/3);
-      cyl(milk,0,0,d*2.14,.245,.163,.245,PI/2);
-    }
-  }),enamel,7);
-  const data=new Uint8Array(64*64*4);
-  for (let j=0;j<64;j++) for(let i=0;i<64;i++){
-    const r=hypot(i-31.5,j-31.5)/32;
-    data.set([255,255,255,Math.round(255*Math.max(0,1-r*r)**3)],(j*64+i)*4);
-  }
-  const soft=new T.DataTexture(data,64,64);
-  soft.magFilter=T.LinearFilter;
-  soft.needsUpdate=true;
-  const headlight=new T.Sprite(new T.SpriteMaterial({map:soft,color:0xffcb74,
-    transparent:true,opacity:.64,blending:T.AdditiveBlending,depthWrite:false}));
-  headlight.scale.setScalar(.59);
-  headlight.position.set(.724,.614,0);
-  headlight.raycast=()=>{};
-  engine.add(headlight);
-  const shadows=instances(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({
-    color:0x170a09,map:soft,transparent:true,opacity:.78,depthWrite:false
-  }),3);
-  const steam=instances(new T.SphereGeometry(1,9,6),new T.MeshBasicMaterial({
-    color:0xffecd7,transparent:true,opacity:.42,depthWrite:false
-  }),6);
-  const offsets=[0,1.25,2.37], axles=[[-.4,-.015,.415],[-.283,.283],[-.283,.283]];
-  const spin=new T.Quaternion(), axle=V(0,0,1);
-  function tick(t,fly) {
-    const s=length/4+1-t*1.08;
-    let id=0;
-    shadows.visible=!fly;
-    vehicles.forEach((car,i)=>{
-      if (fly) {
-        const {position,direction}=fly(offsets[i]);
-        car.position.copy(position);
-        const {x,y,z}=direction, horizontal=hypot(x,z);
-        const heading=horizontal>1e-6 ? Math.atan2(-z,x) : car.rotation.y;
-        car.rotation.set(0,heading,Math.atan2(y,horizontal),'YXZ');
-      } else {
-        const a=angle(s+offsets[i]), y=yaw(a);
-        car.position.set(rx*cos(a),0,rz*sin(a));
-        car.rotation.set(0,y,0,'YXZ');
-        stamp.position.copy(car.position);
-        stamp.position.y=.004;
-        stamp.rotation.set(-PI/2,y,0,'YXZ');
-        stamp.scale.set(i ? 1.88:2.3,1.17,1);
-        stamp.updateMatrix();
-        shadows.setMatrixAt(i,stamp.matrix);
-      }
-      for (const dx of axles[i]){
-        const r=(!i && dx<0) ? .143 : .115;
-        if (fly) {
-          stamp.position.set(dx,r+.095,0).applyQuaternion(car.quaternion).add(car.position);
-          stamp.quaternion.copy(car.quaternion).multiply(spin.setFromAxisAngle(axle,s/r));
-        } else {
-          // Each wheelset follows the rails independently on the tight bends.
-          const b=angle(s+offsets[i]-dx);
-          stamp.position.set(rx*cos(b),r+.095,rz*sin(b));
-          stamp.rotation.set(0,yaw(b),s/r,'YXZ');
-        }
-        stamp.scale.set(r,r,.12);
-        stamp.updateMatrix();
-        wheels.setMatrixAt(id++,stamp.matrix);
-      }
-    });
-    stamp.rotation.set(0,0,0);
-    for (let i=0;i<steam.count;i++){
-      const age=(t*.84+i/steam.count)%1;
-      const r=.038+.096*sin(age*PI);
-      if (fly) {
-        stamp.position.set(.368-age*1.33,1.07+.891*age,.042*sin(age*14))
-          .applyQuaternion(engine.quaternion).add(engine.position);
-      } else {
-        const a=angle(s-.368+age*1.33);
-        stamp.position.set(rx*cos(a)+.042*sin(age*14),1.07+.891*age,rz*sin(a));
-      }
-      stamp.scale.setScalar(r*(1-age**4));
-      stamp.updateMatrix();
-      steam.setMatrixAt(i,stamp.matrix);
-    }
-    steam.instanceMatrix.needsUpdate=shadows.instanceMatrix.needsUpdate=wheels.instanceMatrix.needsUpdate=true;
-  }
-  Object.assign(railway.userData,{engine,cars,tick,length});
-  tick(0);
-  return railway;
-}
-
 
 </script><script>
 // The local origin is the writing point in both modes.
@@ -868,7 +610,7 @@ function createPouch(){
   const rod=new T.CylinderGeometry(1,1,1,16);
   [0x24394e,0xcb554a,0x5486af].forEach((color,i)=>{
     const pen=new T.Group(), cap=mat(color);
-    pen.position.set(.15,.729-i*.039,(i-1)*.111);
+    pen.position.set(.15,.545-i*.039,.113+i*.07);
     pen.rotation.z=.04-i*.008;
     pen.rotation.y=(i-1)*-.032;
     bag.add(pen);
@@ -909,9 +651,9 @@ function createPouch(){
     return w;
   });
   let prev=-1;
-  bag.userData.tick=(t,amount=0)=>{
+  bag.userData.tick=(t,amount=0,zip=amount)=>{
     const a=Math.min(1,Math.max(0,amount));
-    if(a!==prev){deform(a);prev=a;}
+    if(zip!==prev){deform(zip);prev=zip;}
     const f=Math.max(0,(a-.31)/.69);
     pull.rotation.y=.33*a*sin(t*6);
     const blink=1-.98*Math.max(0,cos(2.4*t))**100;
@@ -1523,17 +1265,12 @@ function createCake() {
     }
     if(wax!==last[4]){
       candleProgress=last[4]=wax;
-      candle.visible=wax>0;
-      const slide=1-clamp(wax/.61), hit=clamp((wax-.61)/.39);
-      const settle=sin(hit*TAU)*(1-hit);
-      candle.position.y=.898+.96*slide*(2-slide)+.035*sin(PI*hit);
-      candle.rotation.z=.23*slide-.13*settle;
-      const s=ease(wax/.18);
-      candle.scale.set(s,s*(1-.14*settle),s);
+      // The same mesh rides in the sharpener and is reparented at contact.
       cake.userData.tick(lastT,lastFlame);
     }
   };
-  cake.userData.build();
+  cake.userData.wax=candle;
+  cake.userData.build(0,0,0,0,0);
   return cake;
 }
 
@@ -2099,39 +1836,31 @@ function createBlueprint(canvas, onProgress, onFinish) {
 }
 
 </script><script>
-// One shared set of strokes drives the fog drawing, train route and fireworks.
-function createMagic(canvas, onInk, onBang) {
+// The first spark rises from the wick. Every three launches form a new picture.
+function createMagic(canvas, onBang) {
   const ctx = canvas.getContext('2d');
-  const { PI, min, max, sin, cos, hypot, random } = Math;
-  const dot = (x, y) => ({x, y});
-  const mix = (a, b, t) => dot(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
-  const limit = x => max(0, min(1, x));
-  const strokes = [];
-  let w, h, dpr, unit, lineWidth, stroke, pointer, distance = 0, ready = false;
-  let mode = 'off', frame = 0, start = 0;
-  let picture = [], shells = [], launchTime = 0, turn = 0;
-  const colors = ['#ffb342', '#ff7244', '#ff5998', '#5afbea', '#97baff', '#fff0a1'];
+  const { PI, min, max, sin, cos, hypot, random } = Math, turn = PI*2;
+  const limit = x => min(1, max(0, x));
+  const colors = ['#ffac38', '#ff557b', '#49e4f9', '#ff97c7', '#9b8dfb', '#fff4be'];
+  const [gold, rose, ice, pink, violet, cream] = [0, 1, 2, 3, 4, 5];
+  let w, h, shade, running = false, frame, start, next, index, shells = [];
 
-  function tile(width, height) {
-    const c = document.createElement('canvas');
-    c.width = width; c.height = height;
-    return c;
-  }
-  // Bake small soft lights once, so hundreds of sparks need no per-frame shadows.
+  // Small premade glows keep bursts cheap enough for phone screens.
   const lights = colors.map(color => {
-    const sprite = tile(64, 64), g = sprite.getContext('2d');
-    const glow = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    const tile = document.createElement('canvas');
+    tile.width = tile.height = 64;
+    const g = tile.getContext('2d'), glow = g.createRadialGradient(32,32,0,32,32,32);
     glow.addColorStop(0, '#fffce3');
-    glow.addColorStop(.1, '#fffbd8');
-    glow.addColorStop(.19, color);
-    glow.addColorStop(.36, color + '85');
+    glow.addColorStop(.095, '#fffad9');
+    glow.addColorStop(.175, color);
+    glow.addColorStop(.34, color + '96');
     glow.addColorStop(1, color + '00');
     g.fillStyle = glow;
-    g.fillRect(0, 0, 64, 64);
-    return sprite;
+    g.fillRect(0,0,64,64);
+    return tile;
   });
-  function light(x, y, radius, c) {
-    ctx.drawImage(lights[c], x - radius, y - radius, radius * 2, radius * 2);
+  function light(x, y, r, color) {
+    ctx.drawImage(lights[color], x-r, y-r, 2*r, 2*r);
   }
   function star(x, y, r, angle) {
     ctx.save();
@@ -2140,315 +1869,194 @@ function createMagic(canvas, onInk, onBang) {
     ctx.fillStyle = '#fffbd7';
     ctx.beginPath();
     ctx.moveTo(0, -r);
-    for (let i = 0; i < 4; i++) {
-      ctx.quadraticCurveTo(.08 * r, -.08 * r, r, 0);
-      ctx.rotate(PI / 2);
+    for (let i=0; i<4; i++) {
+      ctx.quadraticCurveTo(.08*r, -.08*r, r, 0);
+      ctx.rotate(PI/2);
     }
     ctx.fill();
     ctx.restore();
   }
-  function fog() {
-    // Translucent blue-grey condensation, with a scattering of backlit droplets.
-    const wash = ctx.createLinearGradient(0, 0, 0, h);
-    wash.addColorStop(0, '#071534a0');
-    wash.addColorStop(.32, '#789abe78');
-    wash.addColorStop(.64, '#819bb178');
-    wash.addColorStop(1, '#101536a8');
-    ctx.fillStyle = wash;
-    ctx.fillRect(0, 0, w, h);
-    let seed = 819;
-    const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-    for (let j = 0; j < 34; j++) {
-      const x = rand() * w, y = rand() * h, r = (.06 + rand() * .3) * unit;
-      const b = ctx.createRadialGradient(x, y, 0, x, y, r);
-      b.addColorStop(0, j % 4 ? '#caf6ff1f' : '#ffd8a22e');
-      b.addColorStop(1, '#c4ecff00');
-      ctx.fillStyle = b;
-      ctx.fillRect(x - r, y - r, r * 2, r * 2);
-    }
-    for (let j = 0; j < min(1600, w * h / 630); j++) {
-      const x = rand() * w, y = rand() * h;
-      const r = .42 + rand() ** 5 * min(3.2, unit * .006);
-      if (r > 2.3 && j % 6 === 0) {
-        const length = r * (5 + 22 * rand());
-        const trail = ctx.createLinearGradient(x, y - length, x, y);
-        trail.addColorStop(0, '#cdeaff00');
-        trail.addColorStop(1, '#e5f5ff40');
-        ctx.fillStyle = trail;
-        ctx.fillRect(x - r * .6, y - length, r * 1.2, length);
-      }
-      ctx.beginPath();
-      ctx.ellipse(x, y, r, r * 1.24, 0, 0, PI * 2);
-      ctx.fillStyle = '#172b5328';
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(x - r * .21, y + .45 * r, r * .46, 0, PI * 2);
-      ctx.fillStyle = '#eaf9ff7c';
-      ctx.fill();
-    }
-    for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
-      const x = w * (.5 + .4 * sx), y = h * (.5 + .25 * sy);
-      const len = min(35, .073 * unit);
-      ctx.beginPath();
-      ctx.moveTo(x - len * sx, y);
-      ctx.quadraticCurveTo(x, y, x, y - len * sy);
-      ctx.strokeStyle = '#fff3ceaa'; ctx.lineWidth = 1.5; ctx.stroke();
-      star(x, y, len * .18, 0);
-    }
-  }
 
-  const screen = p => dot(w * (.1 + .8 * p.x), h * (.25 + .5 * p.y));
-  function segment(s, i, end = false) {
-    const a = screen(s[max(0, i - 2)]), b = screen(s[max(0, i - 1)]), c = screen(s[i]);
-    // Adjacent quadratic segments share a tangent at the middle of each sample pair.
-    const from = end ? mix(b, c, .5) : mix(a, b, .5);
-    const to = end ? c : mix(b, c, .5);
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(from.x, from.y);
-    if (!i) ctx.lineTo(c.x + .01, c.y);
-    else if (end) ctx.lineTo(c.x, c.y);
-    else ctx.quadraticCurveTo(b.x, b.y, to.x, to.y);
-    ctx.shadowColor = '#ff8900';
-    ctx.shadowBlur = lineWidth * 3.8 * dpr;
-    ctx.lineWidth = lineWidth * 2;
-    ctx.strokeStyle = '#ffb942';
-    ctx.stroke();
-    ctx.shadowBlur = 0;
-    ctx.lineWidth = lineWidth;
-    ctx.strokeStyle = '#fffadd';
-    ctx.stroke();
-    if (!i || end || i % 14 === 0) {
-      light(to.x, to.y, lineWidth * 4, 0);
-      star(to.x, to.y, lineWidth * (end ? 3.2 : 2.3), i * .27);
-    }
-  }
-  function clear() {
-    release();
-    strokes.length = 0;
-    ready = false; distance = 0;
-    if (mode === 'draw') {
-      ctx.clearRect(0, 0, w, h);
-      fog();
-    }
-  }
-  function path() {
-    return strokes.flat().map(p => dot(p.x, p.y));
-  }
-  function resize() {
-    if (mode === 'off') return;
-    w = canvas.clientWidth || innerWidth;
-    h = canvas.clientHeight || innerHeight;
-    unit = min(w, h);
-    dpr = min(devicePixelRatio || 1, 2, Math.sqrt(2400000 / (w * h)));
-    lineWidth = max(2.4, min(4, unit * .005));
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (mode === 'draw') {
-      fog();
-      for (const s of strokes) {
-        for (let i = 0; i < s.length; i++) segment(s, i);
-        if (s !== stroke) segment(s, s.length - 1, true);
-      }
-    } else {
-      picture = sample();
-      shells = []; turn = 0; launchTime = 0;
-    }
-  }
-  function record(event) {
-    const rect = canvas.getBoundingClientRect();
-    const x = ((event.clientX - rect.left) / rect.width - .1) / .8;
-    const y = ((event.clientY - rect.top) / rect.height - .25) / .5;
-    if (!stroke && (x < 0 || x > 1 || y < 0 || y > 1)) return;
-    const p = dot(limit(x), limit(y));
-    if (!stroke) {
-      stroke = [];
-      strokes.push(stroke);
-    }
-    const prev = stroke[stroke.length - 1];
-    if (prev) {
-      const length = hypot((p.x - prev.x) * .8 * w, (p.y - prev.y) * .5 * h);
-      if (length < 1.6) return;
-      distance += length;
-    }
-    stroke.push(p);
-    segment(stroke, stroke.length - 1);
-    if (!ready && distance >= min(26, unit * .05)) {
-      ready = true;
-      onInk?.();
-    }
-  }
-  function release() {
-    if (stroke) segment(stroke, stroke.length - 1, true);
-    stroke = null;
-    const id = pointer;
-    pointer = null;
-    if (id != null && canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
-  }
-  canvas.addEventListener('pointerdown', e => {
-    if (mode !== 'draw' || pointer != null || e.button !== 0) return;
-    pointer = e.pointerId;
-    canvas.setPointerCapture(pointer);
-    record(e);
-  });
-  canvas.addEventListener('pointermove', e => {
-    if (pointer === e.pointerId) record(e);
-  });
-  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-    canvas.addEventListener(type, e => {
-      if (pointer !== e.pointerId) return;
-      if (type === 'pointerup') record(e);
-      release();
-    });
-  }
-
-  // Uniform spacing along drawn curves, without connecting distinct strokes.
-  function sample() {
-    if (!strokes.length) return [];
-    let x0 = w, x1 = 0, y0 = h, y1 = 0, total = 0;
-    const paths = strokes.map(s => s.map(screen));
-    for (const s of paths) s.forEach(({x, y}, i) => {
-      x0 = min(x0, x); x1 = max(x1, x);
-      y0 = min(y0, y); y1 = max(y1, y);
-      if (i) total += hypot(x - s[i - 1].x, y - s[i - 1].y);
-    });
-    const scale = min(w * .63 / max(1, x1 - x0), h * .39 / max(1, y1 - y0));
-    const step = max(total / 440, max(3, unit / 130) / scale);
-    const points = [];
-    function push(p) {
-      points.push(dot((p.x - (x0 + x1) / 2) * scale, (p.y - (y0 + y1) / 2) * scale));
-    }
-    for (const s of paths) {
-      let offset = step;
-      push(s[0]);
-      for (let i = 1; i < s.length; i++) {
-        const a = s[i - 1], b = s[i], d = hypot(b.x - a.x, b.y - a.y);
-        while (offset < d) {
-          push(mix(a, b, offset / d));
-          offset += step;
-        }
+  // Draw in a square of side 2, retaining the same proportions in either orientation.
+  function picture(id, radius, emit) {
+    const stride = max(.046, 4.4/radius);
+    function outline(color, points, step = stride) {
+      let offset = 0;
+      for (let i=1; i<points.length; i++) {
+        const [x,y] = points[i-1], dx = points[i][0]-x, dy = points[i][1]-y;
+        const d = hypot(dx,dy);
+        for (;offset<d;offset+=step) emit(x+dx*offset/d, y+dy*offset/d, color);
         offset -= d;
       }
     }
-    return points;
+    const curve = (n, point) => Array.from({length:n+1}, (_,i) => point(i/n));
+    if (id === 0) {
+      const heart = curve(160, t => {
+        const a = t*turn;
+        return [1.16*sin(a)**3, -(13*cos(a)-5*cos(2*a)-2*cos(3*a)-cos(4*a)+2.5)/16];
+      });
+      outline(rose, heart);
+      outline(pink, heart.map(([x,y])=>[.87*x,.87*y]), stride*1.95);
+      for (const side of [-1,1]) {
+        emit(1.38*side,-.29,gold,1.5);
+        emit(1.24*side,.08,cream,.8);
+      }
+    } else if (id === 1) {
+      const points = curve(10, t => {
+        const r = Math.round(t*10)%2 ? .48 : 1.04;
+        return [r*sin(t*turn),.08-r*cos(t*turn)];
+      });
+      outline(gold, points);
+      outline(ice, points.map(([x,y])=>[.73*x,.73*y]), stride*1.48);
+      emit(0, .08, cream, 1.7);
+    } else {
+      // A layer of strawberry filling, scalloped icing and a striped candle.
+      outline(gold, [[-.91,.07],[-.91,.79],[.91,.79],[.91,.07]]);
+      outline(pink, [[-.91,.55],[.91,.55]], stride*1.5);
+      outline(rose, [[-.91,.07],[.91,.07]]);
+      outline(rose, curve(80, t=>[.91-1.82*t,.19+.15*sin(5*PI*t)**2]));
+      outline(ice, [[-.12,.04],[-.12,-.49],[.12,-.49],[.12,.04]]);
+      for (let i=0;i<3;i++) emit(0,-.08-.16*i,cream,.74);
+      for (const side of [-1,1]) {
+        outline(gold,curve(16,t=>[side*.13*sin(PI*t)*(1.3-t),-.59-.39*t]));
+        for (const gap of [.41,.67]) emit(side*gap,-.05,rose,1.2);
+        emit(.32*side,-.82,cream,.83);
+      }
+    }
   }
+
   function launch(t) {
-    const main = turn % 3 === 0, side = turn % 3 === 1 ? -1 : 1;
-    const x = w * (main ? .5 : .5 + side * (.22 + random() * .16));
-    const y = h * (main ? .36 : .18 + random() * .36);
-    const shaped = main && picture.length > 0;
-    const color = main ? [0, 2, 3][Math.floor(turn / 3) % 3] : turn % 5;
-    const count = shaped ? picture.length : (main ? 145 : 68);
+    const phase = index%3, main = phase===0, side = phase===1 ? -1 : 1;
+    const id = Math.floor(index/3)%3;
+    const radius = main ? min(h*.144,w*.274) : min(h*.112,w*.116);
+    const x = w*(main ? .5 : .5+side*(.31+.036*random()));
+    const y = h*(main ? (w<h ? .267 : .228) : .227+.078*random());
     const sparks = [];
-    for (let i = 0; i < count; i++) {
-      const angle = 2 * PI * i / count;
-      const radius = unit * (main ? .26 : .14) * (.33 + .67 * random() ** .48);
-      const dir = shaped ? picture[i] : dot(radius * cos(angle), radius * sin(angle));
+    function emit(dx, dy, color, scale=1, ornament=false) {
       sparks.push({
-        dir, c: random() > .76 ? 5 : color, phase: random() * 7,
-        drift: (random() - .5) * unit * .034,
-        size: (.64 + random() * .7) * min(15, max(unit * .02, 8)),
-        life: (shaped ? 1.98 : 1.18) + random() * .59
+        dx:radius*dx, dy:radius*dy, color, phase:random()*turn,
+        glint: scale>1.25 || random()<.043,
+        drift:radius*(random()-.5)*.37,
+        size:min(14,max(6,radius*.091))*scale*(.8+.35*random()),
+        life:(ornament ? .58 : main ? 1.81 : 1.07)+random()*.54
       });
     }
-    shells.push({ t, x, y, shaped, sparks, main, bang: false,
-      flight: main ? .8 : .64, base: x + (random() - .5) * .26 * w });
-    launchTime = t + (main ? 1.32 : 1.08);
-    turn++;
+    if (main) {
+      picture(id,radius,emit);
+      for(let j=0;j<56;j++){
+        const a=turn*j/56, r=.32+random()*.92;
+        emit(cos(a)*r,sin(a)*r, j%2 ? cream : gold, .54, true);
+      }
+    } else {
+      const color = [ice, gold, violet, rose, pink, ice][id*2+phase-1];
+      for(let i=0;i<42;i++){
+        const a=turn*i/42, r=.82+random()*.21;
+        emit(cos(a)*r,sin(a)*r,color);
+        if(i%2)emit(cos(a)*r*.58,sin(a)*r*.58,cream,.76);
+      }
+    }
+    shells.push({t, x, y, radius, main, sparks, bang:false, flight:main ? .72 : .52,
+      originX:main ? w*.5 : x-side*.085*w, originY:h*(w<h ? .438 : .36)});
+    next = t + [1.09,.43,1.57][phase];
+    index++;
   }
+
   function renderShell(shell, time) {
-    const {x, y, base, shaped, flight, sparks} = shell;
-    const age = time - shell.t - flight;
-    if (age < 0) {
-      for (let j = 11; j >= 0; j--) {
-        const k = limit(1 + age / flight - .013 * j);
-        ctx.globalAlpha = (1 - j / 12) ** 2;
-        light(base + (x - base) * k, y + (h - y) * (1 - k) ** 1.4, j ? 9 : 17, 0);
+    const {x,y,originX,originY,flight,radius,main,sparks} = shell;
+    const age = time-shell.t-flight;
+    if(age<0) {
+      const size=max(6,min(12,.11*radius));
+      for(let j=16;j>=0;j--) {
+        const k=limit(1+age/flight-.015*j);
+        ctx.globalAlpha=(1-j/17)**2;
+        light(originX+(x-originX)*k+sin(k*PI)*radius*.103,
+          y+(originY-y)*(1-k)**1.53,size*(j?1:1.47),gold);
       }
       return;
     }
-    if (!shell.bang) {
-      shell.bang = true;
+    if(!shell.bang) {
+      shell.bang=true;
       onBang?.();
     }
-    if (age < .21) {
-      ctx.globalAlpha = (1 - age / .21) * .9;
-      light(x, y, unit * .19, 5);
+    if(age<.22) {
+      ctx.globalAlpha=(1-age/.22)*.88;
+      light(x,y,radius*.94,cream);
     }
-    const fall = a => unit * (shaped ? .066 * max(0, a - .97) ** 2 : .086 * a * a);
-    const expand = a => 1 - Math.exp(-(shaped ? 5.2 : 3.2) * a);
-    const k = expand(age), drop = fall(age);
-    const tailAge = max(0, age - .054), lastK = expand(tailAge), lastDrop = fall(tailAge);
-    ctx.lineCap = 'round';
-    ctx.lineWidth = 1.5;
-    for (const s of sparks) {
-      if (age > s.life) continue;
-      const a = limit((s.life - age) * 1.65);
-      const dx = s.drift * max(0, age - .92) ** 2;
-      const px = x + s.dir.x * k + dx, py = y + s.dir.y * k + drop;
-      if (age < .55 || !shaped || age > 1.35) {
-        ctx.globalAlpha = a * .47;
-        ctx.strokeStyle = colors[s.c];
+    // After the picture resolves, separate into independently falling embers.
+    const fall = a => radius*(main ? .32 : .48)*max(0, a-(main ? 1 : 0))**2;
+    const expand = a => 1-Math.exp(-(main ? 5.63 : 4.08)*a);
+    const k=expand(age), drop=fall(age);
+    const tail=max(0,age-.058), previousK=expand(tail), previousDrop=fall(tail);
+    ctx.lineCap='round';
+    ctx.lineWidth=min(1.55,max(.77,radius*.011));
+    for(const s of sparks) {
+      if(age>=s.life)continue;
+      const opacity=limit((s.life-age)*1.91);
+      const wind=s.drift*max(0,age-.97)**2;
+      const px=x+s.dx*k+wind, py=y+s.dy*k+drop;
+      if(age<.51||!main||age>1.32) {
+        ctx.globalAlpha=opacity*.44;
+        ctx.strokeStyle=colors[s.color];
         ctx.beginPath();
-        ctx.moveTo(x + s.dir.x * lastK + dx, y + s.dir.y * lastK + lastDrop);
-        ctx.lineTo(px, py);
+        ctx.moveTo(x+s.dx*previousK+wind,y+s.dy*previousK+previousDrop);
+        ctx.lineTo(px,py);
         ctx.stroke();
       }
-      ctx.globalAlpha = a * (.73 + .26 * cos(age * 14 + s.phase));
-      light(px, py, s.size * (.72 + .28 * a), s.c);
-      if (s.phase < .43 && age > .47) star(px, py, s.size * .65, age * 1.3);
+      ctx.globalAlpha=opacity*(.78+.22*cos(age*14+s.phase));
+      light(px,py,s.size*(.7+.3*opacity),s.color);
+      if(s.glint&&age>.44)star(px,py,s.size*.82,age*1.14+s.phase);
     }
   }
   function animate(now) {
-    if (mode !== 'fireworks') return;
-    const time = (now - start) / 1000;
-    ctx.clearRect(0, 0, w, h);
-    ctx.globalCompositeOperation = 'lighter';
-    if (time >= launchTime) launch(time);
-    shells = shells.filter(s => time - s.t < 3.5);
-    for (const shell of shells) renderShell(shell, time);
-    ctx.globalAlpha = 1;
-    ctx.globalCompositeOperation = 'source-over';
-    if (mode === 'fireworks') frame = requestAnimationFrame(animate);
+    if(!running)return;
+    const time=(now-start)/1000;
+    ctx.clearRect(0,0,w,h);
+    ctx.fillStyle=shade;
+    ctx.fillRect(0,0,w,h*.45);
+    ctx.globalCompositeOperation='lighter';
+    if(time>=next)launch(time);
+    shells=shells.filter(s=>time-s.t<s.flight+2.36);
+    for(const shell of shells)renderShell(shell,time);
+    ctx.globalAlpha=1;
+    ctx.globalCompositeOperation='source-over';
+    if(running)frame=requestAnimationFrame(animate);
+  }
+  function resize() {
+    w=canvas.clientWidth||innerWidth;
+    h=canvas.clientHeight||innerHeight;
+    const dpr=min(devicePixelRatio||1,2,Math.sqrt(2400000/(w*h)));
+    canvas.width=Math.round(w*dpr);
+    canvas.height=Math.round(h*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    shade=ctx.createLinearGradient(0,0,0,h*.45);
+    shade.addColorStop(0,'#070a2244');
+    shade.addColorStop(.5,'#070a2266');
+    shade.addColorStop(1,'#070a2200');
+    shells=[];
+    next=index=0;
   }
   function stop() {
-    release();
-    mode = 'off';
+    running=false;
     cancelAnimationFrame(frame);
-    window.removeEventListener('resize', resize);
-    shells = []; picture = [];
-    canvas.style.display = 'none';
-    canvas.style.pointerEvents = 'none';
-    canvas.style.backdropFilter = 'none';
-    canvas.hidden = true;
-    canvas.width = canvas.height = 1;
+    window.removeEventListener('resize',resize);
+    shells=[];
+    canvas.style.display='none';
+    canvas.hidden=true;
+    canvas.width=canvas.height=1;
   }
-  function show(next) {
+  function fireworks() {
     stop();
-    mode = next;
-    const draw = mode === 'draw';
-    canvas.hidden = false;
-    Object.assign(canvas.style, {
-      position: 'absolute', inset: '0', width: '100%', height: '100%',
-      display: 'block', pointerEvents: draw ? 'auto' : 'none',
-      touchAction: 'none', cursor: draw ? 'crosshair' : 'auto',
-      backdropFilter: draw ? 'blur(4px)' : 'none'
-    });
-    window.addEventListener('resize', resize);
+    canvas.hidden=false;
+    canvas.style.display='block';
+    canvas.style.pointerEvents='none';
+    window.addEventListener('resize',resize);
     resize();
+    running=true;
+    start=performance.now();
+    frame=requestAnimationFrame(animate);
   }
   stop();
-  return {
-    draw() { clear(); show('draw'); },
-    clear, finish: stop, path,
-    fireworks() {
-      show('fireworks');
-      start = performance.now();
-      frame = requestAnimationFrame(animate);
-    },
-    stop
-  };
+  return {fireworks,stop};
 }
 
 </script><script>
@@ -2652,15 +2260,6 @@ const music = (() => {
         noise(t,1700,.34,.058);
         [62,69,76,78].forEach((k,i)=>bell(t+.05+i*.102,k,.09));
         break;
-      case 'train':
-        for (const offset of [0,.275]){
-          const d=offset?.46:.19;
-          tone(t+offset,622,.081,d,680,'triangle',.05);
-          tone(t+offset,932,.05,d,1010,'sine',.05);
-          noise(t+offset,2100,.087,d);
-        }
-        for (let i=0;i<7;i++) noise(t+i*.143,520,.12,.12);
-        break;
       case 'cat':
         tone(t,426,.118,.177,827,'triangle',.04);
         tone(t+.101,827,.114,.45,456,'triangle',.042);
@@ -2707,12 +2306,7 @@ const music = (() => {
         break;
     }
   }
-  function setTune(indices){
-    const motif=indices.map(i=>[74,76,78,81][i]);
-    festive[0][1]=[...motif,0,motif[3]];
-    festive[4][1]=[...motif,0,86];
-  }
-  return {enable,play,note,celebrate,setTune};
+  return {enable,play,note,celebrate};
 })();
 
 </script>
@@ -2721,7 +2315,7 @@ const music = (() => {
 function createBowl() {
   const T=THREE, {PI,sin,cos,pow,max,min,sqrt}=Math, tau=2*PI;
   const bowl=new T.Group();
-  bowl.name='青瓷打蛋盆';
+  bowl.name='薄荷绿折叠碗';
   const V=(x,y,z)=>new T.Vector3(x,y,z);
   const clamp=x=>max(0,min(1,x));
   const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
@@ -2775,56 +2369,36 @@ function createBowl() {
     g.setIndex(idx);g.setAttribute('position',pos);g.setAttribute('color',rgb);
     return {g,pos,rgb};
   }
-  const innerHeight=r=>.17+.962*pow(r/1.42,3);
-  const profile=[
-    [0,.054,0x6da6aa],[.56,.054,0x619da8],[.60,.014,0x6b9a9d],[.607,0,0xa2d3d1],
-    [.727,0,0x95bcbf],[.738,.01,0x9fe3d9],[.747,.066,0x88c9cc],
-    [.766,.08,0x356b81],[.791,.094,0xe3a14b],[.807,.108,0xffda80],
-    [.856,.128,0x7ebdc8],[.976,.19,0x8fd7d4],[1.1,.286,0x9edbd7],
-    [1.193,.39,0xafe6db],[1.278,.53,0xb4e5dd],[1.356,.698,0xc0ece1],
-    [1.408,.837,0xc4eddf],[1.422,.88,0xbdeade],[1.426,.889,0x279395],
-    [1.431,.906,0x238783],[1.434,.912,0xb9ebda],[1.453,.991,0xb9eadd],
-    [1.456,1.002,0x237079],[1.46,1.021,0x358488],[1.467,1.026,0x78c5c0],
-    [1.492,1.035,0x8bc8c7],[1.5,1.051,0xc6f7ee],[1.499,1.088,0xe8fff3],
-    [1.492,1.113,0xf8cf81],[1.48,1.137,0xffe693],[1.455,1.15,0xffdfa0],
-    [1.432,1.146,0xfff7d9],[1.42,1.132,0xf7fff3]
-  ];
-  for(let i=23;i>=0;i--) {
-    const r=1.42*i/24;
-    profile.push([r,innerHeight(r),i>18?0xe4f7ed:i>12?0xd5eee7:0xb3d7d6]);
-  }
-  const pot=rings(96,profile.length,false);
-  profile.forEach(([r,y,hex],j)=>{
-    const col=new T.Color(hex);
-    for(let i=0;i<96;i++) {
-      const a=tau*i/96, k=j*96+i;
-      pot.pos.setXYZ(k,r*sin(a),y,r*cos(a));
-      pot.rgb.setXYZ(k,col.r,col.g,col.b);
-    }
-  });
-  pot.g.computeVertexNormals();
-  mesh(bowl,'金边瓷盆',pot.g,enamel);
-  // Gold dots and little grains of wheat in the slip underneath the lip.
-  rigid('麦穗釉花',enamel,(add,dot,line)=>{
-    for(let i=0;i<48;i++){
-      const a=tau*i/48;
-      dot(i%2?0xffffff:0xffc85b,1.446*sin(a),.95,1.446*cos(a),.019,.022,.008,0,a);
-    }
-    for(const s of [-1,1]) {
-      const stem=[V(.027*s,.376,1.188),V(.169*s,.535,1.279),V(.31*s,.762,1.35)];
-      line(0x408f84,stem,.012);
-      for(let j=0;j<4;j++) {
-        const y=.50+.063*j, x=.146+.041*j;
-        for(const side of [-1,1]) {
-          const xx=x+.042*side;
-          const z=sqrt((1.269+.462*(y-.50))**2-xx**2);
-          dot(0xe9a43d,s*xx,y+.034,z,.026,.055,.015,.44,0,-s*(.57+.56*side));
-        }
+  // Each enamel sleeve travels on its own flange. The widths never change:
+  // when parked, the five sleeves nest around the edge of the serving plate.
+  const bands=[];
+  const lathe=(points,color)=>new T.LatheGeometry(points.map(([r,y])=>new T.Vector2(r,y)),72);
+  for(let i=0;i<5;i++){
+    const r=1.29+i*.063;
+    const sleeve=rigid('伸缩碗壁 '+(i+1),enamel,(add,dot,line)=>{
+      add(lathe([[r,.014],[r+.039,.014],[r+.052,.037],[r+.052,.216],
+        [r+.059,.248],[r+.058,.256],[r+.007,.256],[r,.244],[r,.014]]),
+        [0x3c898d,0x56adac,0x76c9c0,0x9de3d5,0xb2eddd][i]);
+      add(lathe([[r+.052,.061],[r+.054,.062],[r+.054,.082],[r+.052,.082]]),0x256b71);
+      add(new T.TorusGeometry(r+.033,i===4?.035:.023,8,72),0xffc35d,0,.246,0,1,1,1,PI/2);
+      for(let j=0;j<48;j++){
+        const a=j*tau/48;
+        dot(j%2?0xfff1b7:0xffc052,(r+.055)*sin(a),.159,(r+.055)*cos(a),.021,.026,.008,0,a);
       }
-    }
-    dot(0xffbe47,0,.591,1.315,.069,.069,.025,.431);
-  });
-
+      if(i===4)for(const sign of [-1,1]){
+        line(0xffc558,[V(1.57*sign,.159,-.32),V(1.65*sign,.159,-.3),
+          V(1.67*sign,.159,0),V(1.65*sign,.159,.3),V(1.57*sign,.159,.32)],.046);
+      }
+    });
+    sleeve.castShadow=sleeve.receiveShadow=true;
+    bands.push(sleeve);
+  }
+  bowl.userData.extend=amount=>{
+    // The rim lifts the uppermost sliding sleeve first, then catches each lip.
+    bands.forEach((band,i)=>band.position.y=.042+.005*i+.207*max(0,4*amount-4+i));
+    return bands[4].position.y+.159;
+  };
+  bowl.userData.extend(0);
   const yolk=rigid('蛋黄',enamel,(add,dot)=>{
     dot(0xf39b1d,0,.018,0,.352,.056,.347);
     dot(0xffb426,0,.009,0,.338,.242,.336);
@@ -2865,7 +2439,7 @@ function createBowl() {
   const liquid=mesh(bowl,'蛋白与金色面糊',fluid.g,enamel);
   liquid.frustumCulled=false;
   const pale=new T.Color(0xffebae), honey=new T.Color(0xffbc3c), ivory=new T.Color(0xffec96);
-  const tint=new T.Color();
+  const tint=new T.Color(),toast=new T.Color(0xd98136);
   const whisk=rigid('钢丝打蛋器',metal,(add,dot,line)=>{
     add(cylinder,0x8593a5,0,-.079,0,.089,.19,.089);
     for(const y of [-.024,-.152])add(cylinder,0xe8c071,0,y,0,.104,.033,.104);
@@ -2892,13 +2466,13 @@ function createBowl() {
   }
   bowl.userData.tip=tip;
   let last='';
-  bowl.userData.tick=(t,egg=0,powder=0,fat=0,mix=0)=>{
+  bowl.userData.tick=(t,egg=0,powder=0,fat=0,mix=0,baking=0)=>{
     egg=clamp(egg);powder=clamp(powder);fat=clamp(fat);mix=clamp(mix);
-    const key=[egg,powder,fat,mix].join(',');
+    const key=[egg,powder,fat,mix,baking].join(',');
     const angle=phase(mix), thrust=smooth(mix/.13)*(1-smooth((mix-.83)/.17));
     const volume=clamp(egg+.83*powder+.61*fat);
-    const blend=smooth(mix/.83), level=.171+.279*egg+.168*powder+.07*fat+.062*blend*volume;
-    const radial=1.42*Math.cbrt((level-.17)/.962);
+    const blend=smooth(mix/.83), level=.127+.267*egg+.153*powder+.089*fat+.056*blend*volume+.248*baking;
+    const radial=(1.304+.212*level-.318*smooth((baking-.67)/.31))*Math.min(1,Math.sqrt(2.2*volume));
     whisk.visible=mix>0&&mix<1;
     whisk.position.copy(tip(mix));
     const stretch=smooth(mix/.083)*smooth((1-mix)/.085);
@@ -2918,15 +2492,15 @@ function createBowl() {
     ingredient(yolk,.42,-.22,egg,.34,.076);
     ingredient(flour,-.46,-.18,powder,.55,.109);
     ingredient(butter,.10,.49,fat,.64,.116);
-    liquid.visible=volume>0;
-    foam.visible=liquid.visible;
+    liquid.visible=volume>0&&baking<.993;
+    foam.visible=liquid.visible&&baking<.85;
     spray.visible=volume>0&&thrust>0;
     if(!volume)return;
     const power=volume*thrust;
     function height(u,a) {
       const crest=sin(3*a-angle*1.38+u*6);
       const wake=cos(a-angle-.18);
-      return level+.035*u**14+power*((u*u-.54)*.171+.073*u*crest+
+      return level+.049*baking*(1-u*u)+.02*u**14+power*((u*u-.54)*.171+.073*u*crest+
         .074*max(0,wake)**6*u-.028*cos(6*a-2*angle)*u);
     }
     for(let j=0;j<bandCount;j++)for(let i=0;i<steps;i++){
@@ -2936,6 +2510,7 @@ function createBowl() {
       const spiral=cos(4*a-1.72*angle+12*u);
       const fold=pow(.5+.5*spiral,5)*power*u;
       tint.copy(pale).lerp(honey,blend*.72+power*.21).lerp(ivory,clamp(fold+.49*u**10));
+      tint.lerp(toast,baking*(.41+.36*u+.05*cos(a*6+u*4)));
       fluid.rgb.setXYZ(k,tint.r,tint.g,tint.b);
     }
     fluid.pos.needsUpdate=fluid.rgb.needsUpdate=true;
@@ -3851,15 +3426,15 @@ function createFruitCrew(cake,pouch){
   fruit.name='篮中草莓';fruit.frustumCulled=false;fruit.castShadow=true;
   fruit.instanceMatrix.setUsage(T.DynamicDrawUsage);crew.add(fruit);
   const offset=V(), target=V(), pickup=V(), hand=V(), cursor=V(), matrix=new T.Matrix4();
-  const desk=V(-4.457,.163,2.1), reserve=V(1.911,1.548,1.018);
+  const desk=V(-4.795,.163,1.79), reserve=V(1.911,1.548,1.018);
   function source(i,out){
     const front=i<4;
     const x=front?(i-1.5)*.488:(i-5)*.488;
     return out.set(x*basket.scale.x,.008,front?.203*basket.scale.z:-.256*basket.scale.z).add(basket.position);
   }
   function destination(i,out){
-    const a=i*2*PI/7;
-    return out.set(.732*sin(a),.867,.732*cos(a)).applyMatrix4(cake.matrix);
+    const a=-2*PI/7;
+    return out.set(.732*sin(a),.867,.732*cos(a)).multiplyScalar(cake.scale.x).add(cake.position);
   }
   const center=V(), first=V(), previous=V();
   function move(a,b,u,h){
@@ -3871,7 +3446,7 @@ function createFruitCrew(cake,pouch){
     const ready=suspend(u,t),n=Math.floor(steps), f=steps-n;
     const lift=ease(u,.125,.993);
     cake.updateMatrix();
-    const i=Math.min(6,n), a=2*PI*i/7;
+    const i=Math.min(6,n), a=-2*PI/7;
     source(i,pickup);destination(i,target);
     if(n===7)hand.copy(target);
     else if(f<.357){
@@ -3879,7 +3454,10 @@ function createFruitCrew(cake,pouch){
       else previous.copy(reserve);
       move(previous,pickup,f/.357,2.364);
     } else {
-      move(pickup,target,phase(f,.395,.937),2.395);
+      // Hover directly over the receiving station until the plate locks in place.
+      const over=target.clone();over.y+=.62;
+      if(f<.79)move(pickup,over,phase(f,.395,.79),2.68);
+      else hand.lerpVectors(over,target,ease(f,.79,.94));
     }
     const transfer=ease(f,.47,.85), angle=(a>PI?a-2*PI:a)*transfer;
     const moving=n<7&&f>=.357;
@@ -3902,8 +3480,7 @@ function createFruitCrew(cake,pouch){
     const len=1.237-.494*extension;
     const width=.052+extension*(.255-.065*grip);
     const hinge=Math.asin((width-.052)/len);
-    const orb=n===7?2*PI*6/7:(n>0&&f<.357
-      ? ((n-1>3?n-8:n-1)*2*PI/7)*(1-ease(f,.03,.27)) : angle);
+    const orb=n===7?a:n>0&&f<.357?a*(1-ease(f,.03,.27)):angle;
     center.set(.034*sin(orb),.232,.034*cos(orb)).add(hand);
     center.y+=.068+len*cos(hinge);
     compass.position.lerpVectors(desk,center,lift);
@@ -4007,7 +3584,7 @@ const ambient=add(scene,new T.HemisphereLight(0xe4e0ff,0xfd9995,1.2))
 const rim=add(scene,new T.DirectionalLight(0x729fed,1.05),3,5,-6)
 const key=add(scene,new T.SpotLight(0xffdf9f,90,23,1.15,.69,1.74),-2.76,5.31,-1.17)
 add(scene,key.target,0,0,0);key.castShadow=true;key.shadow.bias=-.0004;key.shadow.normalBias=.018
-key.shadow.mapSize.set(1536,1536);key.shadow.camera.near=.75;key.shadow.camera.far=20
+key.shadow.mapSize.set(innerWidth<660?1024:1280,innerWidth<660?1024:1280);key.shadow.camera.near=.75;key.shadow.camera.far=20
 const fill=add(scene,new T.PointLight(0xffad5b,26,12,1.55),3.4,3.2,2.1)
 const backlight=add(scene,new T.PointLight(0xff9837,27,12,1.6),-.3,3,-3.2)
 const lamp=group(scene,-5.35,0,-2.59)
@@ -4062,8 +3639,12 @@ dome([[0,-.224],[.47,-.27],[.82,-.48],[1.03,-.71],[1.155,-1.11]],lampInner)
 ring(shade,0,-1.1,0,1.19,.052,gold).rotation.x=PI/2
 sphere(shade,0,-.83,0,.451,.46,.451,bulb)
 const lampGlow=halo(shade,0,-1.24,0,3.6,0xff981f,.86)
-rod(shade,V(.83,-1,.1),V(.83,-2.07,.1),.02,gold)
-sphere(shade,.83,-2.08,.1,.106,.153,.106,gold)
+const lampCord=group(shade,.83,-1,0)
+const chain=cylinder(lampCord,0,-.53,0,.022,1.06,gold)
+const tassel=group(lampCord,0,-1.06,0)
+sphere(tassel,0,0,0,.117,.152,.117,gold)
+cylinder(tassel,0,.108,0,.085,.067,0xb76b22)
+ring(tassel,0,-.195,0,.124,.028,gold)
 ao(lamp,0,0,4,3.8)
 const cake=add(scene,createCake(),0,.162,.15);cake.scale.setScalar(1.12);ao(cake,0,0,4.87,4.8,0)
 const clock=group(scene,-1.72,0,-4.74)
@@ -4090,17 +3671,6 @@ function digits(text){return texture(640,250,(p,w,h)=>{
 const before=digits('23:59'),after=digits('00:00');numbers.map=before
 
 </script><script>
-function pencil(parent,a,b,r,color){
- let dir=b.clone().sub(a),d=dir.length(),p=group(parent,...a.toArray())
- p.quaternion.setFromUnitVectors(V(0,1,0),dir.normalize())
- cylinder(p,0,d*.42,0,r,d*.84,color,r,6)
- cylinder(p,0,d*.90,0,r*.24,d*.13,0xe8b476,r,6)
- cylinder(p,0,d*.98,0,.005,d*.05,0x30223c,r*.26,9)
- cylinder(p,0,.072,0,r*1.02,.17,gold)
- cylinder(p,0,-.105,0,r*.94,.19,0xeb6372)
- return p
-}
-
 // A desk after an evening study session. All printed matter is local.
 const clutter=group(scene)
 const paperMat=map=>new T.MeshStandardMaterial({map,roughness:.86})
@@ -4135,7 +3705,6 @@ cylinder(mug,0,1.046,0,.618,2.09,0xd3e0e2,.61)
 cylinder(mug,0,2.098,0,.586,.02,0x282737)
 ring(mug,0,2.11,0,.605,.035,0xddecdf).rotation.x=PI/2
 ao(mug,0,0,2.63,2)
-const colors=[0xe35550,0xffb32e,0x149072,0x2975b4]
 for(let i=0;i<8;i++){
  let a=i*2.4
  let h=2.85+random()*.94
@@ -4227,28 +3796,22 @@ function biro(x,z,a,c){
  box(g,.957,.093,.06,.845,.03,.069,0xb4beb9)
  ao(g,-.13,0,5,.52,-.086,.76)
 }
-biro(-4.99,2.77,-.46,0x182237);biro(6.19,-.48,1.24,0xb9473b)
+biro(-7.21,.34,1.39,0x182237);biro(6.19,-.48,1.24,0xb9473b)
 const stapler=add(scene,createStapler(),-4.33,.027,.73)
 const pouch=add(scene,createPouch(),4.11,.061,-.645)
 const pen=add(scene,createCreamPen())
 const staplerShadow=ao(scene,-4.33,.72,2.92,2.58,.038)
 const pouchShadow=ao(scene,4.13,-.645,5.62,2.36,.069)
-const penShadow=ao(scene,-1.34,.41,4.39,.58,.226,.55);penShadow.rotation.order='YXZ';penShadow.rotation.y=.853
-const keys=colors.map((c,i)=>pencil(scene,V(),V(0,2.24+i*.105,0),.116,c))
+
 const parcel=present(scene,3.18,.026,.591,0xd64439)
-const train=add(scene,createRailway()),{engine,cars}=train.userData
-const paperTrain=homework.localToWorld(homework.userData.trainPoint.clone())
 const lampFace=group(shade,0,-.725,1.086)
 for(let side of [-1,1]){
  const eye=sphere(lampFace,.3*side,0,.047,.087,.134,.057,0x192137)
  sphere(eye,.18,.343,.88,.32,.25,.25,basic(0xffffdd))
 }
-for(const g of [stapler,pen,pouch,homework,lamp,clutter,cake,train,parcel,...keys])g.traverse(o=>{
+for(const g of [stapler,pen,pouch,homework,lamp,clutter,cake,parcel])g.traverse(o=>{
  if(o.isMesh&&!o.material.transparent&&!o.material.isMeshBasicMaterial){o.castShadow=true;o.receiveShadow=true}
 })
-const deliveryCandle=cake.getObjectByName('螺旋生日烛').clone()
-deliveryCandle.visible=true;deliveryCandle.rotation.set(0,0,0);deliveryCandle.scale.setScalar(.91)
-add(cars[0],deliveryCandle,0,.42,0)
 let sketchNote
 function keepSketch(){
  const drawing=$('blueprint')
@@ -4312,7 +3875,7 @@ const flecks=texture(256,256,(p,w,h)=>{
 flecks.wrapS=flecks.wrapT=T.RepeatWrapping
 flecks.colorSpace=T.NoColorSpace
 const varnished=new Set()
-for(const prop of [cake,mug,train,parcel,lamp,...keys]){
+for(const prop of [cake,mug,parcel,lamp]){
  prop.traverse(o=>{
    const mat=o.material
    if(!mat?.isMeshStandardMaterial||varnished.has(mat))return
@@ -4331,10 +3894,6 @@ for(const prop of [cake,mug,train,parcel,lamp,...keys]){
 
 const bowl=add(scene,createBowl(),0,.236,.24)
 const haloCake=halo(scene,0,1.31,.25,5,0xffad4e,0)
-const inkAura=halo(scene,-.1,.33,.23,4.99,0xffeb96,0)
-let penRest=V(-.55,.243,1.41),penUp=V(-.64,.012,-.77).normalize()
-let pencilIdle=new T.Quaternion().setFromUnitVectors(V(0,1,0),penUp)
-let keySpot=i=>V((i-1.5)*.88,.79,2.64)
 const upAxis=V(0,1,0)
 const seq=(x,start,len)=>smooth(clamp((x-start)/len))
 const steamLight=add(scene,new T.PointLight(0xffa937,0,7),0,2.97,.42)
@@ -4348,13 +3907,13 @@ function onSheet(x,y){
 }
 function work(dt){
  const a=seq(wake,.9,1.93),b=seq(wake,9.49,1.86),c=seq(wake,.53,1.29)
- const stage=mode==='start',making=['kitchen','mix','bake'].includes(mode)
+ const walkBack=mode==='ready'?seq(age,.16,1.18):['midnight','wish','party'].includes(mode)?1:0
  const on=mode==='party'||mode==='wish'||mode==='midnight'
  const beat=mode==='party'?Math.abs(sin(time*5.1)):0
  const [e,f,u]=cooking
  const jump=v=>sin(v*PI)
  // The very same objects from the unlit desk unfold. No set swap.
- const stepIn=mode==='kitchen'?seq(age,.02,1.46):making||score>0?1:0
+ const stepIn=(mode==='kitchen'?seq(age,.48,1.24):beforeKitchen()?0:1)*(1-walkBack)
  const buddy=(seq(wake,11.59,1.76)+2*stepIn)/3
  stapler.userData.tick(time,a)
  stapler.position.set(-4.33+1.8*buddy,.054+.186*buddy+.156*beat+.34*Math.abs(sin(PI*buddy*3)),.73-.35*buddy)
@@ -4362,25 +3921,34 @@ function work(dt){
  animateCrew(time)
  staplerShadow.position.set(stapler.position.x,.046+buddy*.201,stapler.position.z)
  staplerShadow.scale.set(2.79-buddy*.44,2.72-buddy*1.23,1)
- pouch.userData.tick(time,b)
- const delivery=mode==='piano'?seq(age,0,1.68):mode==='ready'?1-seq(age,0,1.54):0
- const carry=mode==='paper'?seq(age,1.52,1.49):mode==='trace'?1:mode==='kitchen'?1-seq(age,2.35,1.6):0
+ const unzip=mode==='unzip'?seq(age,.51,.68):['start','wake','paper'].includes(mode)?0:1
+ pouch.userData.tick(time,b,.18*b+.82*unzip)
+ const delivery=mode==='fruit'?seq(age,0,1.68):mode==='ready'?1-seq(age,0,1.54):0
+ const carry=mode==='paper'?seq(age,1.52,1.49):mode==='unzip'?1:mode==='trace'?1:mode==='dish'?1-seq(age,1,2.6):0
  pouch.position.set(4.11-.81*b+carry*1.47,.061+b*(1.079+.066*sin(time*3.64)+beat*.238),-.645-.785*b)
- pouch.position.lerp(V(2.34,2.44,-.45),delivery)
- pouch.rotation.set(.07*b*(1-delivery),(.414-.8*b)*(1-delivery),.087*sin(time*2.76)*b*(1-delivery))
+ if(mode==='unzip'){
+   const sail=seq(age,0,1.12)-seq(age,1.86,1.46)
+   pouch.position.lerp(V(2.52,1.42,-.61),sail)
+ }
+ pouch.position.lerp(V(2.48,2.33,-.68),delivery)
+  pouch.rotation.set(.07*b*(1-delivery),(.414-.8*b)*(1-delivery),.087*sin(time*2.76)*b*(1-delivery))
+ if(mode==='unzip'){
+   const lean=seq(age,.52,.98)-seq(age,1.82,.76)
+   pouch.rotation.x+=.52*lean
+   pouch.rotation.z+=.21*lean-.28*sin(PI*seq(age,1.56,.66))
+ }
  pouch.scale.setScalar(1-.334*b)
  pouchShadow.position.x=pouch.position.x;pouchShadow.material.opacity=.81-.58*b
  lampFace.visible=c>.41;lampFace.scale.y=1-.957*Math.max(0,cos(2*time))**100
- const bake=mode==='bake'?seq(age,.01,1.33)-seq(age,3.35,1.32):0
+ const bake=mode==='bake'?seq(age,.01,1.27):mode==='unmold'?1-seq(age,0,1.48):0
  shade.rotation.x=(-.34+.42*c+.052*c*sin(time*2.76))*(1-bake)
  shade.rotation.z=(.61+c*(.094*sin(time*1.7)+.12)+.132*jump(u))*(1-bake)
  lamp.rotation.y=-.163*c*(1-bake)
  aimLamp(bake,beat)
- const heat=jump(u)*.39+bake
- oven(bake)
- key.intensity=1.1+light*57+heat*24
+ const heat=jump(u)*.39+bake*ovenPower
+ key.intensity=1.1+light*57-15*bake
  ambient.intensity=.36+light*.254;fill.intensity=.45+light*6.6;backlight.intensity=2+light*4
- steamLight.intensity=heat*6+beat*2
+ steamLight.intensity=heat*1.25+beat*2
  if(mode==='paper'){
    const edge=paperStart-pageTravel*pulledAt(age)
    steamLight.position.set(0,2,edge+1.45)
@@ -4388,7 +3956,7 @@ function work(dt){
  }else steamLight.position.set(0,2.97,.42)
  lampInner.color.setRGB(.029+light,.036+.61*light,.048+.186*light)
  bulb.color.setRGB(.051+light*1.35,.076+light*1.11,.1+.589*light)
- lampGlow.material.opacity=light*.87;beam.material.opacity=light*.14
+ animateLamp(bake,bake*ovenPower);beam.material.opacity=light*.14*(1-bake)
  backdrop.userData.party=on
  backdrop.userData.tick(time,light)
  slidePaper(sheetPhase())
@@ -4409,51 +3977,28 @@ function work(dt){
    tip.y+=.05
    dir=V(.457,.895,-.245)
  }
- if(mode==='bake'){
-   tip=V(2.12,1.01,1.31);dir=V(.24,.94,-.24)
+ if(mode==='bake'||mode==='unmold'){
+   tip=V(-2.07,1.71,-.86);dir=V(-.18,.97,-.27)
  }
- const shape=mode==='frost'?1:mode==='bake'?seq(age,3.14,1.52):0
+ const shape=mode==='frost'?1:mode==='unmold'?seq(age,.72,1.48):0
  transform+=(shape-transform)*(1-Math.exp(-dt*7))
  pen.userData.tick(time,transform,mode==='frost'&&held?.53+.46*sin(time*13):0)
- if(wake<12.81){
-   const lift=seq(wake,11.42,1.39)
-   pen.position.lerpVectors(penRest,tip,lift);pen.position.y+=.68*jump(lift)
-   pen.quaternion.slerpQuaternions(pencilIdle,new T.Quaternion().setFromUnitVectors(upAxis,dir.normalize()),lift)
- }else{
+ if(!pencilEntrance()&&pen.visible){
    if((mode==='mix'&&age>.57)||writing?.down)pen.position.copy(tip)
    else pen.position.lerp(tip,1-Math.exp(-dt*(mode==='frost'||mode==='mix'?28:6)))
    pen.quaternion.slerp(new T.Quaternion().setFromUnitVectors(upAxis,dir.normalize()),1-Math.exp(-dt*6))
  }
- penShadow.visible=wake<11.6
- if(sketchNote&&mode==='kitchen')sketchNote(seq(age,0,.81))
- const pop=mode==='kitchen'?seq(age,.41,.65):1
- const gone=mode==='bake'?seq(age,1.22,1.15):0
- bowl.visible=making&&gone<1
- if(bowl.visible){
-   bowl.scale.set(1,.028+.972*pop*(1-gone),1)
-   bowl.userData.tick(time,seq(e,.685,.064),seq(f,.62,.18),seq(u,.744,.07),mix)
- }
- const rising=mode==='bake'?seq(age,1.64,1.87):score>=2?1:0
- cake.visible=rising>0;wetDough.visible=bowl.visible||cake.visible
- inkAura.material.opacity=mode==='kitchen'?.58*(1-pop):0
- haloCake.material.opacity=.54*bake
- if(cake.visible){
-   cake.scale.setScalar(1.24)
-   cake.userData.build(rising,icing,creamAmount,Math.floor(berries+.000001)/7,wax)
- }
+ setTable()
+ const doneness=mode==='bake'?seq(temperature,25,180):mode==='unmold'||score>=2?1:0
+ haloCake.material.opacity=.26*bake*ovenPower
+ bowl.userData.tick(time,seq(e,.685,.064),seq(f,.62,.18),seq(u,.744,.07),mix,doneness)
+ const risen=mode==='bake'?seq(doneness,.28,.69):doneness
+ carousel()
+ transport()
+ cake.userData.build(risen,icing,creamAmount,Math.floor(berries+.000001)/7,wax)
  cake.userData.tick(time,flame)
  fruitCrew.userData.tick(time,delivery,berries)
- const musicBar=mode==='piano'?seq(age,.02,.99):0
- for(let i=0;i<4;i++){
-   const k=keys[i],note=clamp((time-keyTime[i])/.472)
-   k.visible=musicBar>0
-   if(!k.visible)continue
-   k.position.lerpVectors(pouch.position.clone().add(V(.14*i,.37,0)),keySpot(i),musicBar)
-   k.position.y-=.18*jump(note);k.position.y+=jump(musicBar)*1.51
-   k.rotation.set(-PI*.5+.12,0,-PI*.5*(1-musicBar))
-   k.scale.set(.96,.41,.96).multiplyScalar(.25+.89*musicBar)
- }
- parcel.visible=mode==='party'
+  parcel.visible=mode==='party'
  parcel.position.set(1.926,.258,1.44);parcel.rotation.y=.36
 }
 
@@ -4508,7 +4053,7 @@ const cues=[
  [6.56,'gear','直尺和长尾夹','「横过来是尺子，竖起来呢？」'],
  [7.49,'motor'],[8.45,'click'],
  [9.54,'zip','笔袋','「别忘了我还有翅膀！」'],
- [10.27,'gear'],[11.54,'click','自动铅笔','「小声点，今晚还有最后一题。」']
+ [10.27,'gear'],[11.54,'click','笔袋','「小声点，今晚还有最后一题。」']
 ]
 function advanceMontage(dt){
  const was=wake;wake=Math.min(crewEnd,wake+dt)
@@ -4526,8 +4071,8 @@ function finishMontage(){
  $('reset').hidden=false
 }
 function animateCrew(t){
- const atHome=mode==='start'||mode==='wake'||mode==='paper'||mode==='trace'
- const stocking=atHome?0:mode==='kitchen'?seq(age,.24,1.88):1
+ const atHome=beforeKitchen()
+ const stocking=atHome?0:mode==='kitchen'?seq(age,.73,1.54):1
  const clear=mode==='mix'?seq(age,.02,1.42):mode==='kitchen'||atHome?0:1
  const [e,f,u]=cooking, deploy=seq(wake,3.79,1.84)
  const hoist=seq(wake,6.54,2.09)
@@ -4588,12 +4133,12 @@ function oven(heat){
    ovenBeam.position.lerpVectors(center,bulb,.5)
    ovenBeam.scale.y=bulb.distanceTo(center)
    ovenBeam.quaternion.setFromUnitVectors(upAxis,bulb.sub(center).normalize())
-   ovenBeam.material.opacity=.196*heat
+   ovenBeam.material.opacity=.33*heat
  }
  bakingMist.forEach((o,i)=>{
    const q=(i*.23+time*.71)%1
    o.visible=heat>.02;o.position.set(sin(i*5+q*.48)*1.09,.97+q*1.61,cos(i*5)*1.06+.24)
-   o.material.opacity=.22*heat*sin(q*PI);o.scale.set(.21+q*.31,.7,1)
+   o.material.opacity=.32*heat*sin(q*PI);o.scale.set(.21+q*.31,.7,1)
  })
 }
 
@@ -4833,7 +4378,7 @@ const paperCues=[[.51,'gear'],[.98,'click'],[1.16,'click'],[1.34,'tug'],[2.16,'t
 function advancePaper(dt){
  for(const [at,sound] of paperCues)if(age>=at&&age-dt<at)music.play(sound)
  if(age>=2.06&&age-dt<2.06)panel('长尾夹双胞胎','「一、二，往后拉！」')
- if(age>=paperDuration)change('trace')
+ if(age>=paperDuration)change('unzip')
 }
 function paperShot(){
  const k=pulledAt(age),edge=paperStart-pageTravel*k
@@ -4843,13 +4388,717 @@ function paperShot(){
 }
 
 </script><script>
+// Highlighter pair. All gripper targets live in the root frame, independent
+// of the barrel's rocking motion and spring-loaded feet.
+function createBearer(sign){
+ const root=new T.Group(), inward=-sign, lemon=sign<0
+ root.name=lemon?'柠檬黄荧光笔':'薄荷绿荧光笔'
+ const tint=lemon?0xffed44:0x42e4b2, cap=lemon?0xffad22:0x128f87
+ const stripe=lemon?0xef6724:0x086985, dark=0x222941, white=0xfff8e4
+ const brass=0xffbc48,metal=0x71819a, blush=lemon?0xf48763:0xff9987
+ const sides=[-1,1], barrel=group(root)
+ const enamel=new T.MeshStandardMaterial({vertexColors:true,roughness:.39})
+ const oval=new T.SphereGeometry(1,14,10)
+ // Rounded mouldings with flat front and back labels. Bake static parts.
+ function piece(parent,draw){
+   const xyz=[],rgb=[],idx=[],point=V(),low=V(),high=V(),center=V(),c=new T.Color()
+   function addPart(color,x,y,z,w,h,d,r){
+     const g=r?new T.BoxGeometry(w,h,d,6,6,6):oval
+     const start=xyz.length/3
+     c.set(color)
+     if(r){high.set(w/2-r,h/2-r,d/2-r);low.copy(high).negate()}
+     for(let i=0;i<g.attributes.position.count;i++){
+       point.fromBufferAttribute(g.attributes.position,i)
+       if(r){
+         center.copy(point).clamp(low,high)
+         point.sub(center).setLength(r).add(center)
+         xyz.push(x+point.x,y+point.y,z+point.z)
+       }else xyz.push(x+w*point.x,y+h*point.y,z+d*point.z)
+       rgb.push(c.r,c.g,c.b)
+     }
+     for(const k of g.index.array)idx.push(start+k)
+     if(r)g.dispose()
+   }
+   draw(addPart)
+   const g=new T.BufferGeometry()
+   g.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
+   g.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+   g.setIndex(idx);g.computeVertexNormals()
+   const result=mesh(parent,g,enamel)
+   result.castShadow=result.receiveShadow=true
+   return result
+ }
+ piece(barrel,put=>{
+   put(tint,0,.312,0,.396,.624,.218,.051)
+   put(cap,0,.031,0,.399,.062,.221,.023)
+   put(stripe,0,.078,0,.399,.021,.219,.008)
+   put(white,0,.196,.109,.272,.137,.008,.003)
+   // Chisel nib diagram and a fluorescent ink swatch.
+   put(stripe,-.088,.211,.115,.037,.067,.006,.002)
+   put(cap,-.088,.168,.115,.021,.021,.006,.002)
+   for(let i=0;i<3;i++)put(i===2?cap:dark,-.023+.025*i,.229-.032*i,.073+i*.047,.014,.008,.002)
+   put(stripe,0,.599,0,.402,.048,.222,.015)
+   put(cap,0,.633,0,.405,.038,.227,.014)
+   put(white,0,.732,0,.411,.196,.229,.035)
+   put(cap,0,.835,0,.403,.068,.221,.027)
+   // Off-centre pocket clip, outside the face.
+   put(tint,sign*.129,.754,.138,.064,.121,.062,.021)
+   put(cap,sign*.129,.654,.159,.055,.232,.023,.009)
+   put(stripe,sign*.129,.546,.145,.025,.023,.019)
+   for(let i=0;i<4;i++)put(cap,-sign*.096,.691+.023*i,.115,.102,.009,.006,.002)
+   for(const s of sides)put(stripe,s*.194,.338,0,.013,.065,.065)
+ })
+ const face=group(barrel,0,.416,.109)
+ piece(face,put=>{
+   for(const s of sides)put(blush,s*.112,-.04,.002,.037,.018,.009)
+   if(lemon){
+     for(let i=-3;i<=3;i++)put(dark,i*.011,-.066+.002*i*i,.007,.009,.009,.006)
+   }else{
+     put(dark,0,-.054,.005,.025,.026,.008)
+     put(blush,0,-.067,.012,.015,.01,.005)
+   }
+ })
+ const eyes=piece(face,put=>{
+   for(const s of sides){
+     put(white,.073*s,0,.009,.054,.069,.025)
+     put(dark,.073*s+.008*inward,.001,.028,.034,.052,.016)
+     put(0xffffff,.073*s+.008*inward-.011,.019,.044,.01,.013,.005)
+   }
+ })
+ // Each pair shares one mesh, with a separately posed copy for the far limb.
+ const shoe=piece(root,put=>{
+   put(dark,0,.023,.023,.146,.046,.218,.021)
+   put(stripe,0,.058,.028,.073,.054,.111)
+   put(cap,0,.093,-.006,.071,.049,.068)
+   put(white,0,.094,.074,.099,.013,.022,.005)
+ })
+ const glove=piece(root,put=>{
+   put(brass,-inward*.073,-.057,0,.056,.088,.107,.019)
+   put(white,-inward*.011,-.056,0,.079,.061,.079)
+   put(white,-inward*.051,.001,.021,.035,.046,.033)
+   for(const i of [-1,0,1])put(white,inward*.041,-.016,.043*i,.031,.049,.028)
+ })
+ const limbs=sides.map((s,i)=>({s,foot:i?add(root,shoe.clone()):shoe,
+   hand:i?add(root,glove.clone()):glove,hip:V(),shoulder:V(),elbow:V(),target:V()}))
+ const links=new T.InstancedMesh(new T.CylinderGeometry(1,1,1,12),
+   new T.MeshStandardMaterial({roughness:.32,metalness:.27}),12)
+ links.frustumCulled=false;links.castShadow=true;root.add(links)
+ const mat=new T.Matrix4(),at=V(),axis=V(0,1,0),delta=V(),q=new T.Quaternion(),size=V()
+ const color=new T.Color()
+ function link(a,b,r,c){
+   delta.subVectors(b,a)
+   size.set(r,Math.max(.0001,delta.length()),r)
+   q.setFromUnitVectors(axis,delta.normalize())
+   mat.compose(at.lerpVectors(a,b,.5),q,size)
+   links.setColorAt(links.count,color.set(c))
+   links.setMatrixAt(links.count++,mat)
+ }
+ const shadow=ao(root,0,0,1.04,1.64,.006,.66)
+ const ankle=V(),wrist=V(),joint=V()
+ root.userData.tick=({time=0,awake=0,grip=0,handle=.2,distance=0,effort=0}={})=>{
+   const rise=smooth(clamp((awake-.16)/.7)), pop=smooth(clamp((awake-.41)/.46))
+   const see=smooth(clamp(awake/.31)),hold=clamp(grip),walk=pop*clamp(effort)
+   const stride=distance*tau/.63+(lemon?0:PI),hop=Math.abs(sin(stride))*walk
+   const load=hold*clamp((handle-.33)/.87)
+   barrel.rotation.set(-PI/2*(1-rise)+.086*sin(PI*rise),
+      inward*(.14*rise+.29*hold),sign*(.046*walk*sin(stride)-load*.091))
+   barrel.position.set(0,.117*(1-rise)+.222*pop+.11*sin(PI*rise)+.033*hop+
+      .004*pop*sin(4*time+sign)+.047*load,.432*(1-rise))
+   face.visible=see>0;face.scale.setScalar(Math.max(.001,see))
+   eyes.position.y=.019+.022*load
+   eyes.scale.y=Math.max(.047,1-.965*Math.max(0,cos(time*2.45+sign))**82-.24*load)
+   shadow.scale.set(.95,1.78-.92*rise,1)
+   links.count=0;links.visible=pop>0
+   for(const {s,foot,hand,hip,shoulder,elbow,target} of limbs){
+     foot.visible=hand.visible=pop>0
+     if(!pop)continue
+     hip.set(s*.103,.027,0).applyQuaternion(barrel.quaternion).add(barrel.position)
+     const up=walk*Math.max(0,s*sin(stride))
+     foot.position.set(s*.107,.083*up,s*.111*cos(stride)*walk).lerp(hip,1-pop)
+     foot.rotation.set(-.18*up,.13*s,0);foot.scale.setScalar(pop)
+     ankle.copy(foot.position);ankle.y+=.104*pop
+     link(hip,ankle,.031*pop,metal)
+     link(hip,joint.lerpVectors(hip,ankle,.47),.042*pop,dark)
+     shoulder.set(inward*.133,.326,s*.081).applyQuaternion(barrel.quaternion).add(barrel.position)
+     target.set(inward*.43,handle,s*.195)
+     hand.position.set(inward*.203,.319+.031*s*cos(stride)*walk,s*.187)
+       .lerp(target,hold).lerp(shoulder,1-pop)
+     hand.scale.setScalar(pop)
+     wrist.set(-inward*.083,-.057,0).multiplyScalar(pop).add(hand.position)
+     elbow.lerpVectors(shoulder,wrist,.49)
+     elbow.x+=inward*.019*pop
+     elbow.y-=(.042+.058*hold)*pop
+     elbow.z+=s*(.082+.027*load)*pop
+     link(shoulder,elbow,.034*pop,dark)
+     link(elbow,wrist,.029*pop,metal)
+     link(elbow,joint.lerpVectors(elbow,wrist,.39),.038*pop,stripe)
+     joint.copy(elbow);joint.z+=s*.042*pop
+     link(elbow,joint,.041*pop,brass)
+   }
+   if(pop){links.instanceMatrix.needsUpdate=links.instanceColor.needsUpdate=true}
+ }
+ root.userData.tick()
+ return root
+}
+
+</script><script>
+// A hand-crank sharpener. The candle is a child of the same wrist from storage
+// inside its case all the way to the centre of the cake.
+function createCourier(){
+  const T=THREE, {PI,sin,cos}=Math, sides=[-1,1]
+  const vec=(...a)=>new T.Vector3(...a)
+  const root=new T.Group()
+  root.name='樱桃红手摇卷笔刀'
+  function group(parent,x=0,y=0,z=0){
+    const g=new T.Group()
+    g.position.set(x,y,z);parent.add(g)
+    return g
+  }
+  function ease(t,a,b){
+    const x=Math.min(1,Math.max(0,(t-a)/(b-a)))
+    return x*x*(3-2*x)
+  }
+  const red=0xe53442, ruby=0x9c253b, coral=0xff6251, gold=0xffbc4a
+  const navy=0x253e52, ink=0x1d1c2b, rubber=0x322b38, ivory=0xffefc7
+  const mint=0x69d4c0, steel=0xc8deed, slate=0x628095
+  const enamel=new T.MeshStandardMaterial({vertexColors:true,roughness:.34,metalness:.08})
+  const glass=new T.MeshStandardMaterial({vertexColors:true,roughness:.18,transparent:true,opacity:.18,depthWrite:false})
+  const shine=new T.MeshBasicMaterial({vertexColors:true})
+  const cube=new T.BoxGeometry(),sphere=new T.SphereGeometry(1,12,8)
+  const rod=new T.CylinderGeometry(1,1,1,18)
+  // Merge each mechanical assembly without losing the curved edges or painted trim.
+  function part(parent,build,mat=enamel){
+    const points=[],normals=[],colors=[],index=[]
+    const m=new T.Matrix4(),normal=new T.Matrix3(),v=vec(),color=new T.Color()
+    function add(g,c,x,y,z,w=1,h=1,d=1,rx=0,ry=0,rz=0){
+      const offset=points.length/3
+      color.set(c)
+      m.makeRotationFromEuler(new T.Euler(rx,ry,rz)).scale(vec(w,h,d)).setPosition(x,y,z)
+      normal.getNormalMatrix(m)
+      const a=g.attributes
+      for(let i=0;i<a.position.count;i++){
+        v.fromBufferAttribute(a.position,i).applyMatrix4(m).toArray(points,points.length)
+        v.fromBufferAttribute(a.normal,i).applyNormalMatrix(normal).toArray(normals,normals.length)
+        colors.push(color.r,color.g,color.b)
+      }
+      for(const k of g.index.array)index.push(k+offset)
+    }
+    function box(c,x,y,z,w,h,d,r=0,rx=0,ry=0,rz=0){
+      if(!r)return add(cube,c,x,y,z,w,h,d,rx,ry,rz)
+      const g=new T.BoxGeometry(w,h,d,3,3,3)
+      const p=g.attributes.position,q=vec(),n=vec(),u=vec()
+      const edge=(v,half)=>Math.sign(v)*(Math.abs(v)>half*.8?half:half-r)
+      const hi=vec(w/2-r,h/2-r,d/2-r),lo=hi.clone().negate()
+      for(let i=0;i<p.count;i++){
+        q.set(edge(p.getX(i),w/2),edge(p.getY(i),h/2),edge(p.getZ(i),d/2))
+        u.copy(q).clamp(lo,hi);n.subVectors(q,u).normalize()
+        u.addScaledVector(n,r)
+        p.setXYZ(i,u.x,u.y,u.z);g.attributes.normal.setXYZ(i,n.x,n.y,n.z)
+      }
+      add(g,c,x,y,z,1,1,1,rx,ry,rz)
+    }
+    function cyl(c,x,y,z,r,length,axis='z'){
+      add(rod,c,x,y,z,r,length,r,axis==='z'?PI/2:0,0,axis==='x'?PI/2:0)
+    }
+    function loop(c,x,y,z,r,d,axis='z'){
+      add(new T.TorusGeometry(r,d,6,28),c,x,y,z,1,1,1,0,axis==='x'?PI/2:0)
+    }
+    function oval(...args){add(sphere,...args)}
+    function path(c,pts,r){
+      const line=new T.CatmullRomCurve3(pts.map(a=>vec(...a)))
+      add(new T.TubeGeometry(line,11,r,4),c,0,0,0)
+    }
+    build({box,cyl,oval,loop,path})
+    const g=new T.BufferGeometry()
+    for(const [key,data] of [['position',points],['color',colors],['normal',normals]])
+      g.setAttribute(key,new T.Float32BufferAttribute(data,3))
+    g.setIndex(index)
+    const obj=new T.Mesh(g,mat)
+    obj.castShadow=mat===enamel;obj.receiveShadow=mat===enamel
+    parent.add(obj)
+    return obj
+  }
+  const body=group(root)
+  part(body,({box,cyl,oval,loop,path})=>{
+    // Deep red enamel shell, with an open well and a clear shavings drawer below.
+    box(ink,0,.118,0,1.48,.107,.836,.044)
+    box(ruby,0,.199,0,1.565,.112,.882,.05)
+    box(red,0,.233,0,1.566,.082,.89,.035)
+    box(red,-.686,.533,0,.181,.638,.904,.076)
+    box(red,.676,.535,0,.22,.641,.904,.081)
+    box(navy,-.012,.35,0,1.218,.239,.667,.065)
+    box(ruby,-.012,.464,0,1.244,.066,.752,.022)
+    box(ink,-.012,.494,0,1.152,.013,.66)
+    for(const s of sides){
+      box(red,-.016,.678,.397*s,1.344,.358,.117,.044)
+      box(ivory,0,.604,.456*s,1.334,.034,.009)
+      box(gold,.404,.687,.458*s,.083,.083,.017,0,0,0,PI/4)
+      for(let i=0;i<3;i++)box(ruby,-.48+.083*i,.709,.455*s,.037,.115,.014,0,0,0,-.21)
+      for(const x of [-.645,.635]){
+        cyl(steel,x,.669,.456*s,.027,.014)
+        box(slate,x,.669,.464*s,.031,.007,.003,0,0,0,.56)
+      }
+      box(steel,-.012,.269,s*.43,1.196,.022,.031)
+      box(steel,-.012,.519,s*.43,1.193,.022,.031)
+      // Fine curls of cedar with coloured lacquer still on the edges.
+      for(let k=0;k<10;k++){
+        const x=-.519+.111*k,y=.3+.041*(1+sin(k*2.46))
+        const wood=[],paint=[]
+        for(let j=0;j<=10;j++){
+          const a=.46*j+.41*k,r=.064-.003*j
+          wood.push([x+r*sin(a),y+r*cos(a),s*(.356+j*.004)])
+          paint.push([x+r*sin(a),y+r*cos(a),s*(.372+j*.004)])
+        }
+        path(0xf9c789,wood,.016)
+        path([red,mint,gold,0x8194f4][k%4],paint,.007)
+      }
+      cyl(navy,.767,.358,.302*s,.064,.084,'x')
+      cyl(gold,.814,.358,.302*s,.049,.018,'x')
+      loop(steel,.824,.358,.302*s,.05,.007,'x')
+    }
+    box(gold,0,.41,.463,.218,.062,.058,.024)
+    // The pencil throat has a dark, recessed centre and two knurled bevels.
+    cyl(ruby,.787,.543,0,.218,.039,'x')
+    cyl(ink,.821,.543,0,.179,.047,'x')
+    loop(ivory,.817,.543,0,.183,.027,'x')
+    loop(slate,.845,.543,0,.132,.026,'x')
+    loop(ink,.85,.543,0,.106,.016,'x')
+    for(let i=0;i<14;i++){
+      const a=i*PI/7
+      box(steel,.846,.543+.164*cos(a),.164*sin(a),.012,.03,.012,0,a)
+    }
+    box(navy,.784,.224,0,.118,.118,.836,.045)
+    box(steel,.836,.224,0,.039,.035,.722)
+    for(const s of sides)box(gold,.842,.222,.289*s,.045,.094,.06,.019)
+    cyl(navy,-.787,.534,0,.168,.053,'x')
+    cyl(steel,-.82,.534,0,.127,.044,'x')
+    for(const s of sides)cyl(ruby,-.657,.293,.399*s,.025,.034,'x')
+  })
+  part(body,({box})=>{
+    for(const s of sides)box(0xb2eaff,-.017,.394,.43*s,1.195,.234,.018)
+  },glass)
+  const crank=group(body,-.848,.534,0)
+  part(crank,({cyl,box})=>{
+    cyl(navy,0,0,0,.079,.062,'x')
+    box(steel,0,.134,0,.052,.3,.065,.023)
+    cyl(ink,0,.26,0,.041,.11,'x')
+    cyl(gold,-.09,.26,0,.061,.111,'x')
+    cyl(ruby,-.15,.26,0,.041,.014,'x')
+  })
+  const lids=sides.map(s=>{
+    const g=group(body,-.014,.844,s*.415)
+    part(g,({box,cyl})=>{
+      box(red,0,.042,-s*.207,1.3,.11,.413,.048)
+      box(coral,0,.013,-s*.391,1.235,.038,.032)
+      box(ivory,.003,.098,-s*.171,1.093,.006,.034)
+      box(gold,.003,.098,-s*.225,1.093,.006,.016)
+      box(navy,0,-.012,-s*.195,1.097,.018,.267)
+      for(const x of [-.438,.438])cyl(gold,x,0,0,.044,.165,'x')
+      cyl(ruby,0,0,0,.029,1.072,'x')
+      box(steel,.29,.101,-s*.359,.174,.023,.078,.01)
+    })
+    return g
+  })
+  // A spring-loaded display peeks up from the front of the case.
+  const face=group(body,.647,.666,0)
+  part(face,({box,oval,path})=>{
+    box(red,0,-.049,0,.147,.422,.693,.052)
+    box(ivory,.069,.021,0,.042,.251,.598,.019)
+    box(navy,.087,.021,0,.033,.21,.555,.014)
+    for(const s of sides)oval(coral,.106,-.017,s*.202,.008,.019,.031)
+    path(mint,[[.106,.011,-.047],[.106,-.014,0],[.106,.011,.047]],.009)
+  })
+  const eyes=part(face,({oval})=>{
+    for(const s of sides)oval(0xd0fffa,.106,0,s*.129,.017,.051,.031)
+  },shine)
+  eyes.position.y=.04
+  const lamps=part(body,({oval})=>{
+    for(const s of sides)oval(0xffecc2,.831,.358,.302*s,.017,.045,.045)
+  },shine)
+  const wheels=[]
+  const tyre=new T.Group()
+  part(tyre,({cyl,loop,box})=>{
+    cyl(rubber,0,0,0,.222,.107)
+    for(const s of sides)loop(rubber,0,0,.049*s,.202,.02)
+    cyl(ivory,0,0,.057,.166,.026)
+    cyl(ruby,0,0,.074,.129,.016)
+    cyl(red,0,0,.083,.116,.018)
+    for(let i=0;i<6;i++){
+      const a=i*PI/3
+      box(gold,.086*cos(a),.086*sin(a),.095,.034,.016,.011,0,0,0,a)
+    }
+    cyl(steel,0,0,.096,.053,.025)
+    cyl(navy,0,0,.112,.022,.012)
+  })
+  for(const s of sides)for(const x of [-.497,.497]){
+    const fork=group(body,x,.122,s*.33),spin=tyre.clone()
+    fork.add(spin)
+    spin.rotation.order='YXZ';spin.rotation.y=s<0?PI:0
+    wheels.push({fork,spin,s})
+  }
+  part(body,({cyl,box})=>{
+    for(const x of [-.497,.497]){
+      cyl(ink,x,.076,0,.047,.943)
+      for(const s of sides)box(navy,x,.111,s*.354,.165,.184,.094,.035)
+    }
+  })
+
+  // Paired sliding rails leave the well clear for the horizontal candle.
+  // Dropping the jaws does not lower the cross beam onto the strawberries.
+  const mastX=-.512,handX=.082,gripY=.468
+  const pillars=Array.from({length:5},(_,i)=>part(body,({box,cyl})=>{
+    for(const s of sides){
+      const w=.144-.016*i
+      box(i?steel:navy,mastX,-.242,.239*s,w,.484,w,.011)
+      box(i?navy:gold,mastX,-.035,.239*s,w+.016,.068,w+.016,.012)
+      box(gold,mastX,-.064,.239*s,w+.018,.012,w+.018)
+    }
+    if(!i)box(navy,mastX,-.284,0,.123,.257,.511)
+  }))
+  const carriage=group(body,mastX,0,0)
+  part(carriage,({box,cyl})=>{
+    box(navy,0,.02,0,.137,.145,.589,.034)
+    for(const s of sides){
+      cyl(ruby,0,.013,s*.303,.084,.045)
+      cyl(gold,0,.013,s*.328,.05,.015)
+      cyl(slate,0,.013,s*.34,.021,.016)
+    }
+  })
+  const rails=Array.from({length:6},(_,i)=>part(carriage,({box})=>{
+    const w=.128-i*.013
+    for(const s of sides){
+      box(i%2?steel:slate,-.308,0,s*.239,.616,w,w,.009)
+      box(i?navy:red,-.028,0,s*.239,.056,w+.022,w+.022,.011)
+      box(gold,-.051,0,s*.239,.011,w+.027,w+.027)
+    }
+  }))
+  const spool=group(carriage)
+  part(spool,({cyl,box})=>{
+    for(const s of sides){
+      box(ruby,0,0,.239*s,.112,.141,.139,.024)
+      cyl(gold,0,0,.239*s,.066,.162,'y')
+      cyl(navy,0,.083,.239*s,.034,.016,'y')
+    }
+  })
+  const strings=part(spool,({cyl})=>{
+    for(const s of sides)cyl(slate,0,-.5,s*.239,.018,1,'y')
+  })
+  const wrist=group(spool)
+  const jaws=sides.map(s=>{
+    const slide=group(wrist)
+    part(slide,({box,cyl})=>{
+      cyl(gold,0,0,s*.206,.046,.151)
+      box(navy,0,0,s*.155,.134,.144,.063,.019)
+      box(red,0,0,s*.131,.183,.109,.045,.014)
+      box(ink,0,0,s*.103,.068,.087,.021)
+      cyl(red,0,0,s*.278,.055,.036)
+      cyl(steel,0,0,s*.3,.024,.018)
+    })
+    return slide
+  })
+  const socket=group(wrist,0,-gripY,0)
+  socket.name='生日烛底座'
+  root.userData.socket=socket
+  root.userData.tick=({time=0,unfold=0,distance=0,lift=0,reach=0,drop=0,open=0}={})=>{
+    const awake=ease(unfold,.014,.29)
+    const tyreAngle=PI/2*ease(unfold,.13,.454)
+    const chassis=ease(unfold,.094,.496)
+    const reveal=ease(unfold,.272,.662)
+    const load=ease(unfold,.538,.876)
+    const turn=ease(unfold,.697,1)
+    body.position.y=.163*chassis+.026*sin(chassis*PI)
+    face.position.x=.647+.022*awake
+    face.position.y=.665+.361*awake+.024*sin(awake*PI)
+    eyes.scale.y=1-.93*Math.pow(Math.max(0,cos(2.68*time+.63)),86)
+    lamps.visible=awake>.51
+    crank.rotation.x=-1.36+PI*2*unfold+distance*2.6
+    for(const {fork,spin,s} of wheels){
+      fork.rotation.x=-s*(PI/2-tyreAngle)
+      fork.position.z=s*(.216+.289*ease(unfold,.092,.423))
+      fork.position.y=.222*sin(tyreAngle)+.069*cos(tyreAngle)-body.position.y
+      spin.rotation.z=-s*distance/.222
+    }
+    lids.forEach((g,i)=>{
+      g.rotation.x=sides[i]*(2.53*reveal+.042*sin(reveal*PI))
+    })
+    const seat=.664
+    const raised=1.284+gripY-body.position.y
+    const top=1.96+gripY-body.position.y
+    const height=seat+(raised-seat)*load+(top-raised)*lift
+    pillars.forEach((p,i)=>p.position.y=seat+(height-seat)*i/(pillars.length-1))
+    carriage.position.y=height
+    const travel=(2.62-handX)*reach
+    rails.forEach((r,i)=>r.position.x=handX-mastX+travel*i/(rails.length-1))
+    spool.position.x=handX-mastX+travel
+    strings.visible=drop>.001
+    strings.scale.y=Math.max(.001,.8435*drop)
+    wrist.position.y=-.8435*drop
+    wrist.rotation.z=-PI/2*(1-turn)
+    jaws.forEach((g,i)=>g.position.z=sides[i]*.093*open)
+  }
+  root.userData.tick()
+  return root
+}
+
+</script>
+<script>
+// The desk is one continuous set. All carry distances are in world units.
+const beforeKitchen=()=>['start','wake','paper','unzip','trace','dish'].includes(mode)
+const assistants=[-1,1].map(s=>add(scene,createBearer(s)))
+const runner=add(scene,createCourier())
+const carShadow=ao(scene,0,0,3.02,1.85,.01,.81)
+const realCandle=cake.userData.wax
+runner.userData.socket.add(realCandle)
+realCandle.scale.setScalar(1.24)
+const at=(t,dt)=>age>=t&&age-dt<t
+function cueList(dt,cues){
+ for(const [when,sfx,words] of cues){
+   if(at(when,dt)){
+     if(sfx)music.play(sfx)
+     if(words)$('caption').textContent=words
+   }
+ }
+}
+// Pouch unzips, noses down, and catapults its own mechanical pencil onto the sheet.
+function pencilEntrance(){
+ const t=mode==='unzip'?age:0
+ pen.visible=!['start','wake','paper'].includes(mode)
+ if(mode!=='unzip')return false
+ const peek=seq(t,.74,.91),jump=seq(t,1.7,1.55)
+ const pivot=pouch.localToWorld(V(.114,.46+.84*peek,0))
+ const length=.66+.34*jump
+ pivot.lerp(V(-1.75,1.48,-.61),jump)
+ pivot.y+=1.33*sin(PI*jump)
+ const angle=-PI/2+.41*peek+(PI*2+.91)*jump
+ const rot=new T.Quaternion().setFromAxisAngle(V(0,0,1),angle)
+ const q=pouch.quaternion.clone().slerp(new T.Quaternion(),jump).multiply(rot)
+ pen.quaternion.copy(q)
+ pen.scale.setScalar(length)
+ pen.position.copy(pivot).addScaledVector(V(0,1,0).applyQuaternion(q),-1.38*length)
+ return true
+}
+function unzipShot(){
+ const leave=seq(age,1.41,1.97)
+ return shot(3.22-3.96*leave,1.57-.34*leave,-.87+.89*leave,5.17+2.31*leave,4.48+2.07*leave,.45+.42*leave,.15-.21*leave)
+}
+function advanceUnzip(dt){
+ cueList(dt,[[.59,'zip'],[1.43,'click','「借你一支会自己修圆的笔！」'],[1.81,'plop'],[3.18,'dot']])
+ if(age>=3.4)change('trace')
+}
+function positionDish(t){
+ const x=5.55*(1-seq(t,2.35,2.18))
+ const z=4.99-4.75*seq(t,3.43,1.62)
+ return V(x,0,z)
+}
+function dishShot(){
+ const pos=positionDish(age),wide=seq(age,1.73,1.22)-seq(age,4.28,1.84)
+ return shot(pos.x,.66,pos.z+.26,6.62+1.24*wide,4.8+1.6*wide,.48+.22*wide-.17*seq(age,5.03,1.37),.04+.16*wide)
+}
+function advanceDish(dt){
+ cueList(dt,[[.83,'gear'],[1.73,'click'],[2.15,'motor','「一边一个，抬稳啦！」'],[5.22,'click','「往上拉，把盘子变成碗！」'],
+  [5.41,'gear'],[5.83,'click'],[6.21,'click'],[6.56,'click'],[6.82,'gear']])
+ if(age>=7.37)change('kitchen')
+}
+function setTable(){
+ const t=mode==='dish'?age:beforeKitchen()?0:7.37
+ const travel=seq(t,2.35,2.7)
+ const place=positionDish(t)
+ const walk=seq(t,2.32,.27)-seq(t,4.77,.31)
+ const ground=z=>.234*(1-seq(z,2.73,.57))
+ const y=ground(place.z)
+ const lift=seq(t,1.98,.41)-seq(t,5.02,.34)
+ place.y=.005+y+(.474+.032*sin(travel*PI*18))*lift
+ cake.position.copy(place)
+ bowl.position.copy(place)
+ wetDough.position.set(place.x,y+.011,place.z)
+ wetDough.material.opacity=.81-.39*lift
+ const spread=seq(t,5.41,1.45)*(1-(mode==='unmold'?seq(age,.33,1.97):score>=2?1:0))
+ const handle=bowl.userData.extend(spread)
+ const clear=mode==='kitchen'?seq(age,0,1.33):beforeKitchen()?0:1
+ assistants.forEach((o,i)=>{
+   const sign=i?1:-1
+   const x=sign*(1.99+1.64*clear)
+   const z=place.z-1.27*clear
+   const floor=ground(z)*(1-seq(Math.abs(x),2.8,.79))
+   o.position.set(place.x+x,floor+.008,z)
+   o.userData.tick({time,awake:seq(t,.71+.11*i,.91),grip:seq(t,1.58,.36)-seq(t,6.91,.41),
+     handle:place.y+handle-floor,distance:travel*7.68+clear*2.14,
+     effort:walk+sin(PI*clear)})
+ })
+ if(sketchNote&&mode==='dish')sketchNote(seq(age,0,.83))
+}
+
+// The vehicle parks radially: its extended socket is directly over the wick.
+const parkYaw=.59
+const deliveryEnd=9.94
+function drive(t){
+ const move=seq(t,3.27,2.14),back=seq(t,8.64,1.3)
+ const d=6.31-3.69*move+1.1*back
+ return V(-cos(parkYaw)*d,.008+.231*seq(move,.53,.46)-.174*seq(back,.78,.22),.24+sin(parkYaw)*d)
+}
+function courierShot(){
+ const pos=drive(age),enter=seq(age,2.71,2.7),close=seq(age,5.62,1.37)
+ return shot(pos.x*(1-.57*enter)+.39*close,.75+.84*enter+.28*close,pos.z-.73*enter,
+   4.35+2.56*enter-1.43*close,4.08+1.93*enter-.56*close,.495-.141*enter,parkYaw+.4-.84*enter-.19*close)
+}
+function transport(){
+ const t=mode==='ready'?age:['midnight','wish','party'].includes(mode)?deliveryEnd:0
+ runner.position.copy(drive(t))
+ runner.rotation.y=parkYaw
+ carShadow.position.copy(runner.position);carShadow.position.y+=.005
+ carShadow.rotation.order='YXZ';carShadow.rotation.y=parkYaw
+ runner.userData.tick({time,unfold:seq(t,1.02,2.11),distance:3.69*seq(t,3.27,2.14)-1.1*seq(t,8.64,1.3),
+  lift:seq(t,4.71,.95)-seq(t,8.64,.98),reach:seq(t,5.74,.95)-seq(t,7.88,.85),
+  drop:seq(t,6.78,.59)-seq(t,7.61,.44),open:seq(t,7.38,.23)-seq(t,8.81,.47)})
+ if(t>=7.375&&realCandle.parent!==cake){
+   cake.add(realCandle)
+   realCandle.position.set(0,.898,0)
+   realCandle.quaternion.identity()
+   realCandle.scale.setScalar(1)
+   wax=1
+ }
+}
+function advanceCourier(dt){
+ cueList(dt,[[1.12,'gear'],[1.79,'click'],[2.54,'gear','「找到啦，最后一根蜡烛！」'],[3.32,'motor'],
+ [5.41,'click','「抬高一点，别碰到草莓。」'],[5.74,'gear'],[7.38,'plop','「正中间，刚刚好。」'],[8.54,'motor']])
+ if(age>=deliveryEnd)change('midnight')
+}
+
+</script><script>
+// The brass pull is projected from the moving lamp, so both tapping and dragging
+// operate the actual chain. The thermostat follows the selected power with inertia.
+let setting=0, temperature=25, ovenPower=0, chainOffset=0, ovenFinish=0, cordPointer=null, tugAt=-2
+const cordPos=()=>tassel.localToWorld(V(0,-.115,0))
+function setupOven(){
+ $('thermo').hidden=false
+ const knob=pin('向下拉灯绳','↓',cordPos,()=>{})
+ knob.classList.add('handle')
+ knob.onpointerdown=e=>{
+   if(setting===3||cordPointer)return
+   cordPointer={id:e.pointerId,top:e.clientY}
+   knob.setPointerCapture(e.pointerId)
+ }
+ knob.onpointermove=e=>{
+   if(cordPointer?.id===e.pointerId)chainOffset=clamp((e.clientY-cordPointer.top)/Math.min(72,innerHeight*.106))
+ }
+ knob.onpointerup=e=>{
+   if(cordPointer?.id!==e.pointerId)return
+   const tap=Math.abs(cordPointer.top-e.clientY)<8
+   cordPointer=null
+   if(tap||chainOffset>.36)pullCord()
+   chainOffset=0
+ }
+ knob.onpointercancel=knob.onlostpointercapture=()=>{cordPointer=null;chainOffset=0}
+ knob.onclick=e=>{if(!e.detail)pullCord()}
+}
+function pullCord(){
+ if(mode!=='bake'||setting>=3||age<1.19||age-tugAt<.29)return
+ tugAt=age;setting++
+ music.play('click');music.note(setting)
+ $('caption').textContent=['','「灯丝亮啦，再拉一下。」','「快看，面糊在冒泡！」','「金灿灿的，要长高啦！」'][setting]
+ $('hint').textContent=setting<3?'继续拉灯绳，把灯调到第 3 档。':'等面糊慢慢鼓起来。'
+ if(setting===3){action.hidden=true;clearPins()}
+}
+const hotBulb=add(scene,new T.PointLight(0xffb648,0,4.9),0,2,.24)
+const lightPool=halo(scene,0,1.58,.24,3.86,0xffba42,0)
+const amber=new T.Color(0xff962d),whiteHeat=new T.Color(0xffda83)
+function animateLamp(reach,heat){
+ const since=mode==='bake'?age-tugAt:5
+ const pull=Math.max(chainOffset,since<.48?sin(PI*seq(since,0,.48))**.65:0)
+ const length=1.06+.63*pull
+ lampCord.position.x=.83+.25*reach
+ lampCord.rotation.z=reach*(.26+.11*Math.sin(11*since)*Math.exp(-since*3))
+ chain.scale.y=length
+ chain.position.y=-length/2
+ tassel.position.y=-length
+ const active=mode==='bake'||mode==='unmold'
+ const power=active?ovenPower*reach:0
+ hotBulb.position.copy(shade.localToWorld(V(0,-1.27,0)))
+ hotBulb.color.copy(amber).lerp(whiteHeat,power)
+ hotBulb.intensity=power*6.2
+ lightPool.material.opacity=.09*power
+ lampGlow.material.opacity=light*.87+power*.69
+ lampGlow.scale.setScalar(3.6+power*1.36)
+ oven(heat)
+}
+function advanceOven(dt){
+ action.disabled=age<1.19||age-tugAt<.33
+ const setpoint=[25,80,135,180][setting]
+ temperature=Math.min(setpoint,temperature+dt*(29+13*setting))
+ ovenPower+=(setting/3-ovenPower)*(1-Math.exp(-dt*6.3))
+ const fraction=(temperature-25)/155
+ $('degrees').textContent=Math.round(temperature)+' °C'
+ $('thermo').style.setProperty('--heat',fraction)
+ $('setting').textContent=setting+' / 3 档'
+ if(temperature===180){
+   if(!ovenFinish)music.play('win')
+   ovenFinish+=dt
+   if(ovenFinish>.45)change('unmold')
+ }
+}
+function heatShot(){
+ const lifted=seq(temperature,118,62)
+ return shot(-.17+.19*lifted,1.61,.44,7.34-1.66*lifted,6.73-.76*lifted,.39+.15*lifted,.034)
+}
+
+// The player indexes a turntable. The compass can only reach one fixed landing
+// station, so it has to wait for the next gap before opening the gripper.
+const fruitStep=tau/7
+const landing=V(-.732*1.24*sin(fruitStep),1.416,.24+.732*1.24*cos(fruitStep))
+const haloSlot=ring(scene,...landing.toArray(),.23,.023,basic(0xffd263))
+haloSlot.rotation.x=-PI/2
+const marks=group(cake)
+for(let i=0;i<7;i++){
+ const a=i*fruitStep
+ const o=ring(marks,.732*sin(a),.915,.732*cos(a),.149,.014,basic(0xffffd9))
+ o.rotation.x=-PI/2
+}
+let slots=0,angleTurn=0,handTurn=0
+function rotatePlate(delta=1){
+ if(mode!=='fruit'||age<1.69||slots>=7||slots>Math.floor(berries))return
+ handTurn=clamp(handTurn+delta)
+ if(handTurn>=.84){
+   handTurn=0;slots++;music.play('click')
+ }
+}
+function advanceFruit(dt){
+ angleTurn=Math.min(slots+handTurn,angleTurn+dt*2.24)
+ const next=Math.floor(berries)+1
+ if(age>1.71){
+   const target=angleTurn>=next-.015?next:next-.21
+   const old=berries
+   berries=Math.min(7,target,berries+dt*.84)
+   if(Math.floor(old)!==Math.floor(berries)){
+     music.play('plop')
+     $('caption').textContent='稳稳接住 '+Math.floor(berries)+' / 7 颗草莓'
+   }
+ }
+ action.disabled=age<1.69||slots>Math.floor(berries)
+ const label=action.disabled?'圆规搬运中…':'转一格　↶'
+ if(action.textContent!==label)action.textContent=label
+ if(berries>=7)change('ready')
+}
+function carousel(){
+ const on=mode==='fruit'
+ cake.rotation.y=-fruitStep*angleTurn
+ haloSlot.visible=on&&age>1.63&&slots===Math.floor(berries)
+ const pulse=sin(time*5)
+ haloSlot.scale.setScalar(1+.11*pulse)
+ marks.visible=on&&age>1.53
+ marks.children.forEach((o,i)=>{
+   o.visible=i>=Math.floor(berries)
+   o.material.color.setHex(i===Math.floor(berries)?0xffdc4a:0xfffaec)
+   o.scale.setScalar(i===Math.floor(berries)?1.18+.19*pulse:1)
+ })
+}
+
+</script><script>
 const canvas=$('stage'),action=$('action'),secondary=$('secondary')
 let aspect,mode='start',time=0,age=0,score=0,light=.95,flame=0,wake=0
 let yaw=0,pitch=0,zoom=1, currentTarget=V(),startEye,startTarget
-let trainTime=0,held=false,hold=0,lastSound=-1
-let flyTrack,flyDistance,flightLength,skyLine
+let held=false,hold=0,lastSound=-1
 let mix=0,icing=0,creamAmount=0,berries=0,wax=0,transform=0
-const tune=[],keyTime=[-6,-6,-6,-6],pins=[],cooking=[0,0,0],calls=[false,false,false]
+const pins=[],cooking=[0,0,0],calls=[false,false,false]
 const blueprint=createBlueprint($('blueprint'),({round,count,total,closed,closing},event)=>{
  const number=closed&&count===total-1?1:count+1
  const closeLoop=closed&&number===1&&count>0
@@ -4861,14 +5110,15 @@ const blueprint=createBlueprint($('blueprint'),({round,count,total,closed,closin
  action.textContent=closing?'上色中…':'帮我连一点'
  if(event==='complete')music.note(round+1)
  if(event==='dot')music.play('dot')
-},()=>{keepSketch();blueprint.stop();change('kitchen')})
-let hasInk=false,sound=false,muted=false,toastTimer
+},()=>{keepSketch();blueprint.stop();change('dish')})
+let sound=false,muted=false,toastTimer
 
-const magic=createMagic($('magic'),()=>{hasInk=true;action.disabled=false;music.play('draw')},()=>music.play('firework'))
+const magic=createMagic($('magic'),()=>music.play('firework'))
+let displayLimit=1.6,slowFrames=0
 function resize(){
  aspect=camera.aspect=innerWidth/innerHeight
  camera.updateProjectionMatrix()
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.65,1860/innerWidth))
+ renderer.setPixelRatio(Math.min(devicePixelRatio,displayLimit,1780/innerWidth,1750/innerHeight))
  renderer.setSize(innerWidth,innerHeight)
 }
 onresize=resize;resize()
@@ -4889,6 +5139,8 @@ function framing(){
  switch(mode){
  case 'wake':return montage()
  case 'paper':return paperShot()
+ case 'unzip':return unzipShot()
+ case 'dish':return dishShot()
  case 'trace':{
    const d=Math.max(7.82/aspect,7.44)
    return shot(0,.24,.24+d*.08,7.82,7.44,1.568)
@@ -4898,34 +5150,29 @@ function framing(){
    return shot(.49-.37*focus,1.49,.33,12.96-2.72*focus,7.94-1.21*focus,.43+.107*focus,.036+.084*focus)
  }
  case 'mix':return shot(0,.76,.8,5.51,6.75,.933,-.088)
- case 'bake':return shot(-.68+.94*seq(age,3.27,1.1),1.7,.2,9.88-3.3*seq(age,3,1.5),6.68,.294,.17)
- case 'frost':return shot(.21,1.43,.71,5.21,6.01,.631,.074)
- case 'piano':return shot(.48,1.36,.59,7.22,6.38,.504,-.125)
- case 'ready':return shot(.15,1.29,.47,8.94,5.92,.322,-.133)
- case 'midnight':return shot(.2,1.17,.31,9.95,5.6,.297,.13)
+ case 'bake':return heatShot()
+ case 'unmold':return shot(.15,1.2,.48,5.65,4.77,.255,.13)
+  case 'frost':return shot(.21,1.43,.71,5.21,6.01,.631,.074)
+ case 'fruit':return shot(.64,1.3,.6,7.29,6.87,.753,-.07)
+ case 'ready':return courierShot()
+  case 'midnight':return shot(.2,1.17,.31,9.95,5.6,.297,.13)
  case 'wish':return shot(0,1.12,.21,4.52,4.78,.27,-.06)
- case 'party':return shot(0,1.23,.74,8.58,5.73,.317,-.043)
- case 'drawing':return shot(0,7.86,-6.14,6.36,4.2,.02)
- case 'flying':{
-   const [eye,tgt]=home(),[e,d]=shot(0,6.58,-.75,aspect<1?11.6:13,9.65,.061)
-   let f=smooth(clamp((age-.88)/2.15));return [eye.lerp(e,f),tgt.lerp(d,f)]
- }
- 
- default:return home()
+ case 'party':return shot(0,aspect<1?1.28:1.74,.65,8.58,6.4,.317,-.043)
+  default:return home()
  }
 }
 function aim(dt){
  const [eye,target]=framing(),sph=new T.Spherical().setFromVector3(eye.sub(target))
  sph.theta+=yaw;sph.phi=clamp(sph.phi-pitch,.002,1.525);sph.radius*=zoom
  eye.setFromSpherical(sph).add(target)
- const f=startEye?smooth(clamp(age/(mode==='drawing'?1.21:.99))):1
+ const f=startEye?smooth(clamp(age/.99)):1
  camera.position.copy(eye);currentTarget.copy(target)
  if(f<1){camera.position.lerp(startEye,1-f);currentTarget.lerp(startTarget,1-f)}
  camera.lookAt(currentTarget);camera.updateMatrixWorld()
  pins.forEach(({node,get})=>{
    const v=get().clone().project(camera)
    node.style.left=(v.x+1)*50+'%';node.style.top=(1-v.y)*50+'%'
-   node.style.visibility=f<.84||v.z>1||(mode==='kitchen'&&age<2.14)||(mode==='piano'&&age<1.7)?'hidden':'visible'
+   node.style.visibility=f<.84||v.z>1||(mode==='kitchen'&&age<2.14)||(mode==='bake'&&age<1.23)?'hidden':'visible'
  })
 }
 function pin(label,icon,get,fn){
@@ -4962,6 +5209,7 @@ function change(next){
  document.body.classList.toggle('play',mode!=='start'&&mode!=='party')
  document.body.dataset.scene=mode
  $('reset').hidden=!canRoam()
+ $('thermo').hidden=true
  $('tokens').hidden=mode==='start'||mode==='party'||mode==='wake'||mode==='paper'
  action.style.setProperty('--progress',0)
  switch(mode){
@@ -4972,6 +5220,8 @@ function change(next){
  case 'paper':
    panel('长尾夹双胞胎','「左边夹好，右边跟上！」')
    break
+ case 'unzip':panel('帆布笔袋','「谁在里面敲门？」');break
+ case 'dish':panel('荧光笔搭档','「饭盒在这儿，来搭把手！」');break
  case 'trace':
    panel('奶油顶　1 / 3','从 1 号点开始','按顺序点数字，或按住沿虚线描。松手也能接着画。','帮我连一点')
    action.disabled=true
@@ -4984,23 +5234,18 @@ function change(next){
    })
    break
  case 'mix':panel('02　/　铅笔打蛋器','把面糊搅匀','绕着碗画圈，或者按住下面的按钮。','按住搅拌');break
- case 'bake':panel('03　/　台灯烤箱','「再靠近一点，让面糊长高！」');music.play('motor');break
+ case 'bake':
+   panel('03　/　台灯烤箱','拉亮台灯','向下拉金色灯绳，或点按钮调亮三次。','拉一下灯绳')
+   setupOven();action.disabled=true;music.play('motor');break
+ case 'unmold':panel('折叠饭盒','「烤好啦，咱们把碗边收起来。」');music.play('gear');break
  case 'frost':
    collect(2);panel('04　/　自动裱花笔','给蛋糕淋上草莓酱','按住蛋糕或按钮，铅笔会沿着边缘挤出七朵奶油花。','按住裱花')
    break
- case 'piano':
-   panel('05　/　彩铅琴','弹一段草莓味的旋律','弹响四支彩铅，指挥圆规把草莓夹到蛋糕上。')
-   keys.forEach((k,i)=>pin('弹响第'+(i+1)+'支彩铅','♪',()=>k.localToWorld(V(0,.33,.17)),()=>pluck(i)))
-   break
+ case 'fruit':
+   panel('05　/　草莓转台','「我夹草莓，你转盘子！」','拖动蛋糕，把下一个空位转到圆规下方。','转一格　↶')
+   action.disabled=true;music.play('zip');break
  case 'ready':
-   collect(3);panel('蜡烛还在路上','作业本里的列车要出发了','给它画一条航线，把蜡烛送来吧。','在窗上画画　→','直接收货')
-   break
- case 'drawing':
-   panel('玻璃上的铁路','你画什么，它就开成什么形状','画个爱心、签个名，或随手画一条线。','发车　→','重画')
-   hasInk=false;action.disabled=true;break
- case 'flying':
-   magic.finish();createFlight(magic.path());music.play('train')
-   panel('MIDNIGHT EXPRESS','抓稳啦，要起飞了！');break
+   collect(3);panel('06　/　卷笔刀小车','「留个位置，我带蜡烛来了！」');break
  case 'midnight':
    numbers.map=after;$('hour').textContent='00:00';music.play('clock')
    panel('00:00','最后一根蜡烛，刚好赶上。');break
@@ -5009,7 +5254,7 @@ function change(next){
    break
  case 'party':
    music.play('blow');music.celebrate(true);magic.fireworks()
-   panel('HAPPY BIRTHDAY',gift.name==='今天的寿星'?'祝你生日快乐！':gift.name+'，生日快乐！',hasInk?'你画的烟花，你弹的旋律。':'听，是你弹的那段旋律。','拆开来信','再做一次')
+   panel('HAPPY BIRTHDAY',gift.name==='今天的寿星'?'祝你生日快乐！':gift.name+'，生日快乐！','今晚，整张书桌都为你亮了起来。','拆开来信','再做一次')
    break
  }
 }
@@ -5020,21 +5265,13 @@ function order(i){
  $('caption').textContent=['「轻一点，先抱稳再磕。」','「给面粉车让条路！」','「长尾夹，放钩！」'][i]
  if(calls.every(Boolean)){$('caption').textContent='「小心，别把蛋壳也倒进去！」';$('hint').textContent=''}
 }
-function pluck(i){
- if(mode!=='piano'||age<1.67)return
- music.note(i);keyTime[i]=time
- if(tune.includes(i))return
- tune.push(i);pins[i].node.classList.add('used');pins[i].node.textContent='✓'
- $('hint').textContent=tune.length===4?'听见了！这段旋律我们记住啦。':'已经弹响 '+tune.length+' / 4 支彩铅'
- if(tune.length===4)music.setTune(tune)
-}
 function nextStep(){
  switch(mode){
  case 'start':if(!muted)setAudio(true);music.play('lamp');change('wake');break
  case 'wake':if(wake>=crewEnd)change('paper');break
  case 'trace':blueprint.assist();break
- case 'ready':change('drawing');break
- case 'drawing':if(hasInk)change('flying');break
+ case 'bake':pullCord();break
+ case 'fruit':rotatePlate();break
  case 'party':
    magic.stop();$('dear').textContent='给'+gift.name+'：';$('words').textContent=gift.letter;$('signed').textContent='—— '+gift.from
    $('letter').showModal();music.play('click');break
@@ -5047,9 +5284,11 @@ secondary.onclick=()=>{
    if(wake>=crewEnd)change('wake')
    else{finishMontage();resetView();age=1.55}
  }
- if(mode==='drawing'){magic.clear();action.disabled=true;hasInk=false}
- if(mode==='ready')change('midnight')
- if(mode==='party')location.reload()
+ if(mode==='party'){
+   const url=new URL(location.href)
+   if(url.searchParams.has('from')){url.searchParams.delete('from');location.replace(url.href)}
+   else location.reload()
+ }
 }
 $('letter').onclose=()=>{if(mode==='party')magic.fireworks()}
 function progress(q){action.style.setProperty('--progress',q)}
@@ -5058,70 +5297,16 @@ function stir(amount){
  if(time-lastSound>.5){music.play('draw');lastSound=time}
  if(mix===1)change('bake')
 }
-// Convert the drawing to a distance-parameterized 3D railway.
-// Offsetting wagons in metres instead of frames keeps the train together at turns.
-function createFlight(path){
- if(skyLine){scene.remove(skyLine);skyLine.geometry.dispose();skyLine.material.dispose()}
- const v=engine.position.clone(),dir=V(1,0,0).applyQuaternion(engine.quaternion)
- const points=[cars[1].position.clone().addScaledVector(dir,-.86),cars[1].position.clone(),cars[0].position.clone(),v,v.clone().addScaledVector(dir,1.46).add(V(0,.82,0))]
- // Convert from the rectangular drawing surface to square world units.
- path=path.map(p=>({x:p.x*innerWidth*.8,y:p.y*innerHeight*.5}))
- const minX=Math.min(...path.map(p=>p.x)),maxX=Math.max(...path.map(p=>p.x))
- const minY=Math.min(...path.map(p=>p.y)),maxY=Math.max(...path.map(p=>p.y))
- const scale=Math.min(9.57/Math.max(maxX-minX,37),6.12/Math.max(maxY-minY,37))
- for(let i=0;i<path.length;i+=Math.max(1,Math.floor(path.length/320))){
-   let {x,y}=path[i],pt=V((x-(maxX+minX)*.5)*scale,6.75+((maxY+minY)*.5-y)*scale,-.8+i/path.length*.29)
-   if(pt.distanceTo(points.at(-1))>.105)points.push(pt)
- }
- const tip=points.at(-1),exit=tip.x>=0?1:-1
- points.push(tip.clone().add(V(2.4,-.34,2)),V(exit*8.5,8,1.3),V(exit*17,11,-1))
- flyTrack=new T.CatmullRomCurve3(points);flyTrack.arcLengthDivisions=1600
- flightLength=flyTrack.getLength();flyDistance=3.23
- const trackGeometry=new T.TubeGeometry(flyTrack,540,.027,5,false)
- skyLine=mesh(scene,trackGeometry,new T.MeshBasicMaterial({color:0xffde76,transparent:true,opacity:.97}))
-}
-function updateTrain(dt){
- if(mode==='flying'){
-   const fraction=clamp(age/9.7)
-   trainTime+=dt*3.2
-   flyDistance=3.23+(flightLength-3.23)*(fraction*.57+smooth(fraction)*.43)
-   skyLine.geometry.setDrawRange(0,Math.ceil(clamp((flyDistance+2)/flightLength)*540)*30)
-   // Keep couplers separated by chord distance even on tight handwritten loops.
-   let previous,back=0
-   train.userData.tick(trainTime,offset=>{
-     const gap=offset===1.25?1.31:1.16
-     if(previous)back+=gap
-     const at=d=>flyTrack.getPointAt(clamp((flyDistance-d)/flightLength))
-     let position=at(back)
-     for(let i=0;previous&&i<36&&position.distanceTo(previous)<gap-.025;i++){
-       back+=.075;position=at(back)
-     }
-     previous=position
-     return {position,direction:at(back-.36).sub(at(back+.36)).normalize()}
-   })
-   if(fraction>=1){skyLine.visible=false;change('midnight')}
-
- }else if(mode==='ready'||mode==='drawing'){
-   const r=mode==='drawing'?1:seq(age,0,1.56)
-   train.scale.setScalar(.52+r*.48)
-   const pos=paperTrain.clone().lerp(V(1.32,2.31,-.45),r)
-   pos.y+=.54*sin(PI*r)+r*.053*sin(time*4)
-   train.position.copy(pos).multiplyScalar(1-train.scale.x)
-   train.userData.tick(time,d=>({position:pos.clone().sub(V(d,0,0)),direction:V(1,0,0)}))
- }
- train.visible=['ready','drawing','flying'].includes(mode)
-}
 const ray=new T.Raycaster()
-const canRoam=()=>['start','ready','party'].includes(mode)||(mode==='wake'&&wake>=crewEnd)
+const canRoam=()=>['start','party'].includes(mode)||(mode==='wake'&&wake>=crewEnd)
 function hit(x,y){
  ray.setFromCamera(new T.Vector2(2*x/innerWidth-1,1-2*y/innerHeight),camera)
  const touches=p=>ray.intersectObject(p,true).length>0
  if(mode==='start'&&touches(lamp))return nextStep
  if(mode==='wake'&&(touches(homework)||touches(doodleSheet)||touches(pen)||pageCrew.some(touches)))return nextStep
- if(mode==='piano')return keys.map((p,i)=>touches(p)?()=>pluck(i):null).find(Boolean)
+ if(mode==='fruit'&&touches(cake))return nextStep
  if(mode==='kitchen')return [stapler,forklift,derrick].map((p,i)=>(touches(p)||(!i&&touches(eggCrew)))?()=>order(i):null).find(Boolean)
  if(mode==='party'&&(touches(parcel)||touches(cake)))return nextStep
- if(mode==='ready'&&touches(train))return nextStep
 }
 const pointers=new Map()
 let pointerStart=null,pinch=0,rotated=false
@@ -5135,7 +5320,7 @@ canvas.onpointerdown=e=>{
  canvas.setPointerCapture(e.pointerId)
  let {clientX:x,clientY:y}=e;pointers.set(e.pointerId,{x,y})
  if(pointers.size===2){pinch=gap();rotated=true;return}
- pointerStart={x,y};rotated=false
+ pointerStart={x,y,cake:mode==='fruit'&&!!hit(x,y)};rotated=false
  if(mode==='wish'||mode==='frost')held=true
 }
 canvas.onpointermove=e=>{
@@ -5143,6 +5328,7 @@ canvas.onpointermove=e=>{
  if(!prev)return
  pointers.set(e.pointerId,{x,y})
  if(pointers.size===2&&canRoam()){zoom=clamp(zoom*pinch/Math.max(gap(),1),.48,1.14);pinch=gap();return}
+ if(mode==='fruit'&&pointerStart?.cake)rotatePlate(Math.hypot(x-prev.x,y-prev.y)/Math.min(157,.29*innerWidth))
  if(mode==='mix')stir(Math.abs(Math.atan2(sin(bearing(x,y)-bearing(prev.x,prev.y)),cos(bearing(x,y)-bearing(prev.x,prev.y))))/12.45)
  if(Math.hypot(x-pointerStart.x,y-pointerStart.y)>6)rotated=true
  if(canRoam()&&rotated){
@@ -5161,18 +5347,27 @@ action.onlostpointercapture=action.onpointerup=action.onpointercancel=()=>held=f
 action.onkeydown=e=>{if(e.key===' '||e.key==='Enter')held=true}
 action.onkeyup=onblur=()=>held=false
 
+canvas.addEventListener('webglcontextlost',e=>{
+ e.preventDefault()
+ $('loading').textContent='显卡连接中断，正在恢复画面…'
+ $('loading').hidden=false
+})
+canvas.addEventListener('webglcontextrestored',()=>{resize();$('loading').hidden=true})
 let last=performance.now()
 function loop(now){
+ if(renderer.getContext().isContextLost()){last=now;requestAnimationFrame(loop);return}
  const dt=clamp((now-last)*.001,0,.14);last=now;time+=dt;age+=dt
  if(mode==='wake'&&wake<crewEnd)advanceMontage(dt)
  if(mode==='paper')advancePaper(dt)
+ if(mode==='unzip')advanceUnzip(dt)
+ if(mode==='dish')advanceDish(dt)
  if(mode==='trace'&&age>=1&&age-dt<1){blueprint.start()}
  if(mode==='kitchen')advanceOrders(dt)
  if(mode==='mix'&&held)stir(dt*.347)
- if(mode==='bake'){
-   if(age>=1.23&&age-dt<1.23)music.play('lamp')
-   if(age>=3.19&&age-dt<3.19)music.play('gear')
-   if(age>=4.89)change('frost')
+ if(mode==='bake')advanceOven(dt)
+ if(mode==='unmold'){
+   cueList(dt,[[.48,'click'],[.92,'click'],[1.37,'click'],[1.81,'click'],[2.27,'plop']])
+   if(age>=2.69)change('frost')
  }
  if(mode==='frost'&&held){
    if(icing<1)icing=clamp(icing+dt*.8)
@@ -5183,35 +5378,43 @@ function loop(now){
      $('caption').textContent='奶油花开了 '+Math.floor(creamAmount*7)+' / 7 朵'
    }
    progress(.25*icing+.75*creamAmount)
-   if(creamAmount===1)change('piano')
+   if(creamAmount===1)change('fruit')
  }
- if(mode==='piano'){
-   const old=berries
-   berries=Math.min([0,2,4,6,7][tune.length],berries+dt/1.25)
-   if(Math.floor(old)!==Math.floor(berries)){
-     music.play('plop')
-     $('caption').textContent='圆规已摆好 '+Math.floor(berries)+' / 7 颗草莓'
-   }
-   if(berries>=7)change('ready')
- }
- if(mode==='drawing'&&age>=1.18&&age-dt<1.18)magic.draw()
- if(mode==='midnight'){
-   wax=clamp(age/1.42)
-   if(age>=2.65)change('wish')
- }
+ if(mode==='fruit')advanceFruit(dt)
+ if(mode==='ready')advanceCourier(dt)
+ if(mode==='midnight'&&age>=2.65)change('wish')
  if(mode==='wish'){
    hold=clamp(hold+(held?dt*.72:-dt*1.45));progress(hold)
    if(hold>=1)change('party')
  }
- const targetLight=mode==='start'?.98:mode==='wake'?seq(wake,.51,.75)*.82:mode==='wish'?.112:mode==='midnight'?.43:.92
+ const targetLight=mode==='start'?.98:mode==='wake'?seq(wake,.51,.75)*.82:mode==='bake'?.35+.38*ovenPower:mode==='wish'?.112:mode==='midnight'?.43:.92
  light+=(targetLight-light)*(1-Math.exp(-dt*8.5))
  flame=mode==='wish'?1-hold*.92:mode==='midnight'?seq(age,.84,.53):0
- updateTrain(dt);work(dt);aim(dt)
+ // On slow devices keep the ink and input layers sharp.
+ if(displayLimit>.82&&dt>.052)slowFrames++
+ else slowFrames=Math.max(0,slowFrames-1)
+ if(slowFrames>23){
+   displayLimit=Math.max(.82,Math.min(displayLimit,renderer.getPixelRatio())*.8)
+   resize();slowFrames=0
+ }
+ work(dt);aim(dt)
  renderer.render(scene,camera)
  $('loading').hidden=true
  requestAnimationFrame(loop)
 }
-change('start');startEye=null
+// Shared checkpoint for an interrupted player.
+const checkpoint=new URL(location.href).searchParams.get('from')
+if(checkpoint==='fruit'||checkpoint==='bake'){
+ wake=crewEnd
+ cooking.fill(1);calls.fill(true);mix=1;collect(1)
+ pen.position.set(-3.14,.93,-1.06)
+ if(checkpoint==='fruit'){
+   setting=3;temperature=180;icing=creamAmount=1;collect(2)
+ }
+ change(checkpoint)
+ window.addEventListener('pointerdown',e=>{if(!e.target.closest('#audio')&&!muted)setAudio(true)},{once:true})
+}else change('start')
+startEye=null
 requestAnimationFrame(loop)
 
 </script>
