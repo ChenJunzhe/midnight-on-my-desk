@@ -42,6 +42,10 @@ body.play h1{font-size:clamp(22px,3.8vmin,40px);letter-spacing:.04em}
 .primary:active:enabled{transform:translateY(2px)}
 .minor{padding:12px 17px;font-size:14px;background:#21182995;border:1px solid #fff4cf77}
 #toast{position:fixed;top:13%;left:50%;transform:translateX(-50%);pointer-events:none;background:#141429cc;color:#fff1c8;padding:10px 22px;border-radius:24px;width:max-content;max-width:94%;text-align:center;backdrop-filter:blur(12px)}
+.starpin{position:fixed;transform:translate(-50%,-50%);width:clamp(56px,10vmin,90px);aspect-ratio:1;border-radius:50%;cursor:grab;touch-action:none}
+.starpin:after{content:'';position:absolute;inset:9%;border-radius:50%;border:1px dashed #fff6c8cc;animation:pulse 2s ease-out infinite}
+.starpin:active{cursor:grabbing}
+.starpin:active:after{display:none}
 .pin{position:fixed;width:50px;height:50px;transform:translate(-50%,-50%);border-radius:50%;display:grid;place-items:center;text-shadow:0 1px 6px #802f00;color:#fff9db;font-size:20px}
 .pin:before,.pin:after{position:absolute;content:'';border-radius:50%;border:1.5px solid #fff1cf;width:32px;height:32px;background:#633c1e66;z-index:-1;box-shadow:0 0 16px #ffac48}
 .pin:after{animation:pulse 2s ease-out infinite;background:none}
@@ -86,7 +90,13 @@ h1{overflow-wrap:anywhere;text-wrap:balance}
 [data-scene="bake"] main{bottom:max(2.9%,env(safe-area-inset-bottom))}
 [data-scene="bake"] .primary{margin-top:10px}
 @media(max-height:540px){[data-scene="bake"] #hint{display:none}[data-scene="bake"] #thermo{margin-top:4px}[data-scene="bake"] .primary{padding-block:5px}}
-
+@media(max-height:500px){
+ [data-scene=spark] #kicker{display:none}
+ [data-scene=spark] main{bottom:3%}
+ [data-scene=spark] .primary{font-size:14px;margin-top:6px;padding:7px 16px}
+ [data-scene=spark] #hint{margin-top:2px;font-size:12px}
+ [data-scene=spark] h1{font-size:18px}
+}
 
 </style>
 <body>
@@ -2260,6 +2270,30 @@ const music = (() => {
         noise(t,1700,.34,.058);
         [62,69,76,78].forEach((k,i)=>bell(t+.05+i*.102,k,.09));
         break;
+      case 'stardust':
+        [78,81,86].forEach((k,i)=>bell(t+[0,.14,.34][i],k,.076-i*.007,1.62));
+        break;
+      case 'twinkle':
+        bell(t,86,.038,.49);
+        bell(t+.076,93,.027,.46);
+        break;
+      case 'comet':
+        // A soft rush of air under the rising notes of the lullaby.
+        noise(t,770,.088,.84,.24);
+        noise(t+.43,1690,.066,.88,.3);
+        noise(t+.91,3290,.046,.59,.18);
+        [69,74,76,78,81,86,90].forEach((k,i)=>{
+          const f=hz(k);
+          tone(t+i*.2,f,.027+i*.003,.49,f,'sine',.117);
+          tone(t+i*.2,f*2.006,.008,.36,f*2.006,'sine',.074);
+        });
+        break;
+      case 'kindle':
+        noise(t,920,.156,.24,.019);
+        tone(t,157,.075,.24,294,'triangle',.017);
+        [62,66,69].forEach((k,i)=>bell(t+.035+i*.039,k,.077,2.12));
+        bell(t+.173,86,.042,1.51);
+        break;
       case 'cat':
         tone(t,426,.118,.177,827,'triangle',.04);
         tone(t+.101,827,.114,.45,456,'triangle',.042);
@@ -3717,6 +3751,7 @@ for(let s of [-1,1]){
  loop.scale.y=1.53;loop.rotation.z=-.19-s*.18
  rod(mug,V(0,2,.2),V(s*.14+.186,3.26,.23),.04,0xbac2be)
 }
+let physicsCover
 function textbook(title,c,w,h,d,y,angle,x,z){
  let g=group(clutter,x,y+h/2,z-.51);g.rotation.y=angle
  box(g,0,0,0,w-.055,h-.047,d-.035,0xe8dec7)
@@ -3730,17 +3765,36 @@ function textbook(title,c,w,h,d,y,angle,x,z){
  })
  page(g,map,0,0,d*.5+.033,w,h*.92,false)
  if(y>.7){
- let cover=texture(720,905,(p,w,h)=>{
- p.fillStyle='#ede6c1';p.fillRect(0,0,w,h);p.fillStyle='#367c8a';p.fillRect(0,0,w,340)
- print(p,'义务教育教科书',43,64,25,'#fff3df')
- print(p,'物  理',80,240,136,'#fff3df','SimSun','bold')
- print(p,'八年级  下册',488,296,28,'#fff3df')
- p.strokeStyle='#287283';p.lineWidth=4
- for(let i=0;i<12;i++){p.beginPath();p.ellipse(390,585,272,104,i*.26,0,tau);p.stroke()}
+ // The binding runs along world +Z in the book's local frame. The left
+ // edge of the portrait artwork must coincide with it, even on skewed books.
+ const cover=texture(768,1096,(p,w,h)=>{
+   p.fillStyle='#f3eaca';p.fillRect(0,0,w,h)
+   p.fillStyle='#286e80';p.fillRect(0,0,w,353)
+   p.fillStyle='#45979b';p.fillRect(0,353,w,9)
+   print(p,'义务教育教科书',72,64,29,'#fff6db')
+   print(p,'物  理',73,243,155,'#fff8df','SimSun','bold')
+   print(p,'八年级  下册',508,310,32,'#ffebba')
+   const fold=p.createLinearGradient(0,0,45,0)
+   fold.addColorStop(0,'#0f354552');fold.addColorStop(.63,'#10293930')
+   fold.addColorStop(.76,'#446c6d88');fold.addColorStop(1,'#e7f4fa11')
+   p.fillStyle=fold;p.fillRect(0,0,45,h)
+   p.save();p.translate(384,694)
+   p.strokeStyle='#236c7f';p.lineWidth=4.5
+   for(let i=0;i<12;i++){
+     p.beginPath();p.ellipse(0,0,281,105,i*PI/12,0,tau);p.stroke()
+   }
+   for(let i=0;i<3;i++){
+     p.fillStyle='#db8843'
+     p.beginPath();p.arc(281*cos(i*2*PI/3),281*sin(i*2*PI/3),12,0,tau);p.fill()
+   }
+   p.restore()
  })
- page(g,cover,0,h/2+.004,0,w-.11,d-.11)
+ physicsCover=page(g,cover,0,h/2+.005,0,d-.075,w-.075)
+ physicsCover.rotation.set(-PI/2,PI/2,0,'YXZ')
+ physicsCover.name='物理课本封面'
  }
- for(let i=0;i<2;i++)box(g,w*.29-i*.44,h*.237,d*.5+.165,.22,.012,.36,i?0xd2de72:0xf5ac88)
+ // Index tabs peek from beneath the free edge of the last few pages.
+ for(let i=0;i<2;i++)box(g,w*.29-i*.44,h*.237,-d*.5-.108,.22,.012,.29,i?0xd2de72:0xf5ac88)
 }
 textbook('语文 · 同步练习',0x913439,4.61,.41,3.52,0,-.075,4.334,-3.76)
 textbook('英语  ENGLISH',0x2e507a,4.66,.34,3.22,.41,.053,4.15,-3.76)
@@ -3907,7 +3961,7 @@ function onSheet(x,y){
 }
 function work(dt){
  const a=seq(wake,.9,1.93),b=seq(wake,9.49,1.86),c=seq(wake,.53,1.29)
- const walkBack=mode==='ready'?seq(age,.16,1.18):['midnight','wish','party'].includes(mode)?1:0
+ const walkBack=mode==='ready'?seq(age,.16,1.18):['spark','midnight','wish','party'].includes(mode)?1:0
  const on=mode==='party'||mode==='wish'||mode==='midnight'
  const beat=mode==='party'?Math.abs(sin(time*5.1)):0
  const [e,f,u]=cooking
@@ -3931,7 +3985,11 @@ function work(dt){
    pouch.position.lerp(V(2.52,1.42,-.61),sail)
  }
  pouch.position.lerp(V(2.48,2.33,-.68),delivery)
-  pouch.rotation.set(.07*b*(1-delivery),(.414-.8*b)*(1-delivery),.087*sin(time*2.76)*b*(1-delivery))
+ // Give the star a clear route off the book and return for the birthday wish.
+ const aside=mode==='spark'?seq(age,.25,1.67):mode==='midnight'?1-seq(age,0,1.26):0
+ pouch.position.x+=3.06*aside
+ pouch.position.y+=.42*sin(PI*aside)+.14*aside
+ pouch.rotation.set(.07*b*(1-delivery),(.414-.8*b)*(1-delivery),.087*sin(time*2.76)*b*(1-delivery)-.17*aside)
  if(mode==='unzip'){
    const lean=seq(age,.52,.98)-seq(age,1.82,.76)
    pouch.rotation.x+=.52*lean
@@ -4942,7 +5000,7 @@ function courierShot(){
    4.35+2.56*enter-1.43*close,4.08+1.93*enter-.56*close,.495-.141*enter,parkYaw+.4-.84*enter-.19*close)
 }
 function transport(){
- const t=mode==='ready'?age:['midnight','wish','party'].includes(mode)?deliveryEnd:0
+ const t=mode==='ready'?age:['spark','midnight','wish','party'].includes(mode)?deliveryEnd:0
  runner.position.copy(drive(t))
  runner.rotation.y=parkYaw
  carShadow.position.copy(runner.position);carShadow.position.y+=.005
@@ -4961,7 +5019,7 @@ function transport(){
 function advanceCourier(dt){
  cueList(dt,[[1.12,'gear'],[1.79,'click'],[2.54,'gear','「找到啦，最后一根蜡烛！」'],[3.32,'motor'],
  [5.41,'click','「抬高一点，别碰到草莓。」'],[5.74,'gear'],[7.38,'plop','「正中间，刚刚好。」'],[8.54,'motor']])
- if(age>=deliveryEnd)change('midnight')
+ if(age>=deliveryEnd)change('spark')
 }
 
 </script><script>
@@ -5093,6 +5151,260 @@ function carousel(){
 }
 
 </script><script>
+// A foil star on the physics book carries the last glimmer of 23:59.
+// All strokes, trails, book anchors and the candle tip are in the desk's 3D space.
+function createStarlight(){
+ const root=group(scene), glow=group(root), medallion=group(root)
+ const ink=color=>new T.MeshBasicMaterial({color,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false})
+ function starShape(n,r,inner){
+   const s=new T.Shape()
+   for(let k=0;k<2*n;k++){
+     const a=k*PI/n, l=k%2?inner:r
+     s[k?'lineTo':'moveTo'](sin(a)*l,cos(a)*l)
+   }
+   s.closePath()
+   return s
+ }
+ mesh(medallion,new T.ExtrudeGeometry(starShape(5,.243,.124),{
+   depth:.012,bevelEnabled:true,bevelThickness:.008,bevelSize:.013,bevelSegments:2}),gold)
+ const heart=mesh(medallion,new T.ShapeGeometry(starShape(5,.225,.108)),ink(0xffef90),0,0,.03)
+ const shine=halo(medallion,0,0,.016,1.4,0xffbc42,.7)
+ const bookPoint=physicsCover.localToWorld(V(0,.5-694/1096,.009))
+ const bookRot=physicsCover.getWorldQuaternion(new T.Quaternion())
+ const starHome=V(3.39,2.22,.87)
+ const flare=halo(glow,0,0,0,1,0xffc456,.95)
+ const sparkle=halo(glow,0,0,0,1,0xfffbe3,.9)
+ const torch=add(scene,new T.PointLight(0xffba42,0,4.75),0,1,0)
+ const stamp=new T.Object3D(), tint=new T.Color()
+ const dust=new T.InstancedMesh(new T.ShapeGeometry(starShape(4,1,.27)),ink(0xffffef),126)
+ dust.frustumCulled=false;dust.instanceMatrix.setUsage(T.DynamicDrawUsage);glow.add(dust)
+ let dots=0
+ function speck(x,y,z,r,color,spin){
+   stamp.position.set(x,y,z)
+   stamp.rotation.set(0,0,spin)
+   stamp.scale.setScalar(Math.max(.00001,r))
+   stamp.updateMatrix()
+   dust.setMatrixAt(dots,stamp.matrix);dust.setColorAt(dots++,tint.setHex(color))
+ }
+ // Tapered two-sided brush strokes. Updating the same buffers prevents
+ // temporary geometries accumulating while the player holds the star.
+ function ribbon(count,color){
+   const g=new T.BufferGeometry(),idx=[]
+   const pos=new T.BufferAttribute(new Float32Array((count+1)*6),3).setUsage(T.DynamicDrawUsage)
+   for(let i=0;i<count;i++){const j=i*2;idx.push(j,j+1,j+2,j+1,j+3,j+2)}
+   g.setAttribute('position',pos);g.setIndex(idx)
+   const o=mesh(glow,g,ink(color));o.frustumCulled=false
+   const pts=Array.from({length:count+1},()=>V())
+   return (opacity,radius,sample)=>{
+     o.visible=opacity>.001
+     if(!o.visible)return
+     o.material.opacity=opacity
+     pts.forEach((v,i)=>sample(i/count,v))
+     for(let i=0;i<=count;i++){
+       const a=pts[Math.max(0,i-1)],b=pts[Math.min(count,i+1)],pt=pts[i]
+       const dx=b.x-a.x,dy=b.y-a.y
+       const l=radius(i/count)/(Math.hypot(dx,dy)||1)
+       pos.setXYZ(2*i,pt.x+dy*l,pt.y-dx*l,pt.z)
+       pos.setXYZ(2*i+1,pt.x-dy*l,pt.y+dx*l,pt.z)
+     }
+     pos.needsUpdate=true
+   }
+ }
+ const bow=ribbon(64,0xffb637),core=ribbon(64,0xffffbc),crescent=ribbon(64,0x6feadf)
+ const thread=ribbon(2,0xffefac), tail=ribbon(60,0xff9d28),comet=ribbon(60,0xfffee3)
+ const strand=ribbon(48,0xffd979), head=ribbon(2,0xfff19b)
+ const archMid=halo(glow,2.54,2.42,.85,1.56,0xffb435,.52)
+ const pearls=[-1,1].map(()=>halo(glow,0,0,0,.72,0xffc84e,.9))
+ const wick=V(),start=V(),curve=V(),rest=new T.Quaternion()
+ const endPoint=()=>realCandle.localToWorld(wick.set(0,.795,0))
+ const api={flight:-1,power:0,automatic:false,ready:false,grab:null}
+ const duration=1.94
+ function path(t,out){
+   // A storybook comet: a high arc, a moment suspended above the cake,
+   // then a curl of light that traces the final millimetres of the wick.
+   const q=clamp(t)
+   out.lerpVectors(start,wick,q)
+   out.x-=.82*sin(PI*q)
+   out.y+=2.13*sin(PI*q)
+   out.z+=.52*sin(tau*q)
+   return out
+ }
+ function launch(){
+   if(!api.ready||api.flight>=0)return
+   start.copy(starHome).add(V(1.04*api.power,-.28*api.power,0))
+   api.ready=false;api.grab=null;api.automatic=false;api.flight=0
+   clearPins();panel('','')
+   music.play('comet')
+ }
+ function press(e){
+   if(!api.ready||api.grab||api.automatic||e.button>0)return
+   const mouse=e.pointerId!==undefined
+   api.grab={at:age,x:e.clientX,id:mouse?e.pointerId:'key'}
+   if(mouse)e.currentTarget.setPointerCapture(e.pointerId)
+ }
+ function drag(e){
+   if(api.grab?.id!==e.pointerId)return
+   const fraction=clamp((e.clientX-api.grab.x)/Math.min(105,innerWidth*.146))
+   api.power=Math.max(api.power,fraction)
+ }
+ function release(e){
+   if(!api.grab||api.grab.id!==(e.pointerId??'key'))return
+   api.grab=null
+   if(api.power>=.51)launch()
+   else api.automatic=true // A short tap completes the flourish, including on touchscreens.
+ }
+ function cancel(){api.grab=null}
+ function bind(node){
+   node.addEventListener('pointerdown',press)
+   node.addEventListener('pointermove',drag)
+   node.addEventListener('pointerup',release)
+   node.addEventListener('pointercancel',cancel)
+   node.addEventListener('lostpointercapture',cancel)
+   node.addEventListener('keydown',e=>{
+     if(!e.repeat&&(e.key===' '||e.key==='Enter'))press(e)
+   })
+   node.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')release(e)})
+ }
+ let chime=0
+ api.init=()=>{
+   api.ready=false;api.flight=-1;api.automatic=false;api.grab=null;api.power=0;chime=0
+   panel('07　/　点烛仪式','「借你一颗星星，去点蜡烛吧！」')
+ }
+ api.step=dt=>{
+   if(api.flight>=0){
+     api.flight=Math.min(duration,api.flight+dt)
+     if(api.flight>=duration)change('midnight')
+     return
+   }
+   if(at(1.13,dt))music.play('stardust')
+   if(age>=3.36&&!api.ready){
+     api.ready=true
+     panel('07　/　点烛仪式','把星光送到烛芯','向右拉星星，松手让它飞。轻点星星也可以。','按住，松手点亮')
+     const node=pin('拉住星星，松手点亮蜡烛','',()=>medallion.position,()=>{if(api.ready)api.automatic=true})
+     node.className='starpin'
+     bind(node)
+   }
+   if(!api.ready)return
+   if(api.automatic||api.grab)api.power=clamp(api.power+dt*(api.automatic?1.6:1.04))
+   else api.power=clamp(api.power-dt*3.17)
+   if(api.power>.33&&chime===0||api.power>.89&&chime===1){chime++;music.play('twinkle')}
+   if(api.power===0)chime=0
+   if(api.power>=1&&api.automatic){launch();return}
+   const label=api.power>=.51?'松手点亮 ✦':'按住，松手点亮'
+   if(action.textContent!==label)action.textContent=label
+   progress(api.power)
+ }
+ api.shot=()=>{
+   const pan=seq(age,1.61,1.77)
+   const first=shot(bookPoint.x-.25,1.2,bookPoint.z+.09,5.95,4.84,1.2,.065)
+   const rise=clamp(api.flight/duration)
+   const sway=sin(PI*rise)
+   const follow=seq(rise,0,1)
+   const wide=shot(1.79*(1-follow),1.94+.63*follow+1.35*sway,.46-.22*follow,
+     7.72-3.48*follow,5.98-1.83*follow,.209-.088*sway-.014*follow,.018-.24*sway)
+   return first.map((pt,i)=>pt.lerp(wide[i],pan))
+ }
+ api.tick=()=>{
+   const on=mode==='spark',end=mode==='midnight'
+   const t=on?age:end?10:0
+   const rise=seq(t,1.14,1.93),send=on?api.flight:end?duration+age:-1
+   const flight=Math.max(0,send/duration)
+   const appear=seq(t,.61,.86),stretch=seq(t,1.7,1.34)
+   const tension=api.power*(1-seq(send,0,.22))
+   const fade=1-seq(send,.03,.66)
+   const burst=end?sin(PI*clamp(age/.93)):0
+   const orbit=on||end&&age<1.46
+   root.visible=orbit||api.flight<0
+   glow.visible=orbit
+   torch.intensity=0
+   medallion.visible=root.visible&&send<duration
+   if(!root.visible)return
+   medallion.position.copy(bookPoint)
+   medallion.quaternion.copy(bookRot)
+   heart.material.opacity=appear*.96
+   shine.material.opacity=appear*(.25+.13*sin(time*5))
+   if(!orbit)return
+   dots=0
+   endPoint()
+   const point=medallion.position
+   if(send<0){
+     point.lerp(starHome,rise)
+     point.y+=1.3*sin(PI*rise)-.28*tension
+     point.x+=1.04*tension
+   }else path(flight,point)
+   medallion.quaternion.slerp(rest,rise)
+   medallion.rotateZ(tau*rise+flight*tau+sin(time*3)*.072*appear)
+   medallion.scale.setScalar(1+.27*tension-.49*seq(send,.13,.42)-.41*seq(send,1.54,.4))
+   torch.position.copy(point);torch.position.z+=.25;torch.position.y+=.7*(1-rise)
+   torch.intensity=((.19+.78*rise)+1.88*tension+2.31*sin(flight*PI))*appear*(1-seq(send,duration,.42))
+   flare.position.copy(point);sparkle.position.copy(point)
+   flare.scale.setScalar(1.34+tension+burst*2.36)
+   sparkle.scale.setScalar(.55+.58*tension+burst*.92)
+   flare.material.opacity=(.35+.4*rise)*appear*(1-seq(send,duration+.05,.83))
+   sparkle.material.opacity=flare.material.opacity
+   const a=stretch*fade
+   const link=seq(stretch,.67,.33)*(1-seq(send,0,.19))
+   const arc=(f,v)=>{
+     const k=2*f-1
+     return v.set(2.55+(.74+.32*tension)*k*k-.083*cos(PI*k),2.42+1.31*k*(1-.13*tension),.868)
+   }
+   const curvePt=(f,v)=>{
+     arc(f,v)
+     v.lerp(point,1-stretch)
+   }
+   const weight=f=>.017+.039*Math.pow(sin(f*PI),.75)
+   bow(a,weight,curvePt)
+   core(a,f=>weight(f)*.42,(f,v)=>{curvePt(f,v);v.z+=.009})
+   crescent(.93*a,f=>.012+.011*sin(PI*f),(f,v)=>{curvePt(f,v);v.x-=.19*sin(PI*f)})
+   archMid.material.opacity=.49*a
+   thread(.91*a,()=>.011,(f,v)=>{
+     if(f!==.5)curvePt(f,v)
+     else if(send<0)v.copy(point)
+     else v.set(starHome.x+1.04*tension,starHome.y-.28*tension,starHome.z)
+   })
+   pearls.forEach((o,i)=>{
+     curvePt(i,o.position);o.material.opacity=.93*a
+     speck(...o.position.toArray(),a*.145,0xfff2a3,PI/4)
+   })
+   for(let i=1;i<18;i++){
+     curvePt(i/18,curve)
+     speck(curve.x-.19*sin(PI*i/18),curve.y,.88,a*(i%3?.027:.075),0xfff4b0,time*.72)
+   }
+   const front=V(2.06-.1*tension,2.61+.24*tension,.88)
+   strand(.96*link,f=>.022+.015*f,(f,v)=>v.lerpVectors(point,front,f))
+   head(link,f=>f===.5?.086:.012,(f,v)=>v.set(front.x+.18*Math.abs(2*f-1)+.051*(1-2*f),front.y+.132*(1-2*f)-.071*Math.abs(2*f-1),.89))
+   for(let i=0;i<34;i++){
+     const f=(i/34+time*.21)%1, angle=f*tau+i*2.41
+     const r=(.23+.65*f)*(1-tension*.44)
+     speck(point.x+cos(angle)*r,point.y+sin(angle)*r,point.z+.021,
+       (.016+.029*sin(f*PI))*appear*fade, i%3?0xffdf76:0x93fffc,angle)
+   }
+   const burn=seq(send,0,.135)*(1-seq(send,duration,.42))
+   const trail=(f,v)=>path(flight-(1-f)*.51,v)
+   tail(burn*.92,f=>.049*f,trail)
+   comet(burn,f=>.022*f,(f,v)=>{trail(f,v);v.z+=.03})
+   for(let i=0;i<60;i++){
+     const f=i/60
+     if(end){
+       const angle=i*2.4,d=(.26+.116*(i%8))*seq(age,0,.85)
+       curve.set(wick.x+d*cos(angle),wick.y+d*sin(angle)-age*age*.43,wick.z+.14*sin(i))
+     }else{
+       trail(f,curve)
+       curve.x+=.29*sin(i*51+time*3)*(1-f)
+       curve.y+=.25*cos(i*61+time*4)*(1-f)
+     }
+     speck(...curve.toArray(),(.014+.034*(i%4)/3)*(end?burst:burn*f),
+       i%4?0xffd765:0xfffee9,time*2+i)
+   }
+   dust.count=dots;dust.instanceMatrix.needsUpdate=dust.instanceColor.needsUpdate=true
+ }
+ window.addEventListener('blur',cancel)
+ api.bind=bind
+ return api
+}
+const starCue=createStarlight()
+
+</script><script>
 const canvas=$('stage'),action=$('action'),secondary=$('secondary')
 let aspect,mode='start',time=0,age=0,score=0,light=.95,flame=0,wake=0
 let yaw=0,pitch=0,zoom=1, currentTarget=V(),startEye,startTarget
@@ -5155,7 +5467,8 @@ function framing(){
   case 'frost':return shot(.21,1.43,.71,5.21,6.01,.631,.074)
  case 'fruit':return shot(.64,1.3,.6,7.29,6.87,.753,-.07)
  case 'ready':return courierShot()
-  case 'midnight':return shot(.2,1.17,.31,9.95,5.6,.297,.13)
+ case 'spark':return starCue.shot()
+ case 'midnight':return shot(.2,1.17,.31,9.95,5.6,.297,.13)
  case 'wish':return shot(0,1.12,.21,4.52,4.78,.27,-.06)
  case 'party':return shot(0,aspect<1?1.28:1.74,.65,8.58,6.4,.317,-.043)
   default:return home()
@@ -5246,9 +5559,10 @@ function change(next){
    action.disabled=true;music.play('zip');break
  case 'ready':
    collect(3);panel('06　/　卷笔刀小车','「留个位置，我带蜡烛来了！」');break
+ case 'spark':starCue.init();break
  case 'midnight':
-   numbers.map=after;$('hour').textContent='00:00';music.play('clock')
-   panel('00:00','最后一根蜡烛，刚好赶上。');break
+   music.play('kindle');numbers.map=after;$('hour').textContent='00:00';music.play('clock')
+   panel('00:00','小星星，刚好赶上零点。');break
  case 'wish':
    panel('MAKE A WISH','许一个愿望吧','想好了，就长按烛火，轻轻吹灭它。','按住吹蜡烛')
    break
@@ -5346,6 +5660,7 @@ action.onpointerdown=e=>{pressedMode=mode;action.setPointerCapture(e.pointerId);
 action.onlostpointercapture=action.onpointerup=action.onpointercancel=()=>held=false
 action.onkeydown=e=>{if(e.key===' '||e.key==='Enter')held=true}
 action.onkeyup=onblur=()=>held=false
+starCue.bind(action)
 
 canvas.addEventListener('webglcontextlost',e=>{
  e.preventDefault()
@@ -5382,14 +5697,15 @@ function loop(now){
  }
  if(mode==='fruit')advanceFruit(dt)
  if(mode==='ready')advanceCourier(dt)
+ else if(mode==='spark')starCue.step(dt)
  if(mode==='midnight'&&age>=2.65)change('wish')
  if(mode==='wish'){
    hold=clamp(hold+(held?dt*.72:-dt*1.45));progress(hold)
    if(hold>=1)change('party')
  }
- const targetLight=mode==='start'?.98:mode==='wake'?seq(wake,.51,.75)*.82:mode==='bake'?.35+.38*ovenPower:mode==='wish'?.112:mode==='midnight'?.43:.92
+ const targetLight=mode==='start'?.98:mode==='wake'?seq(wake,.51,.75)*.82:mode==='bake'?.35+.38*ovenPower:mode==='spark'?.56-.39*seq(age,1.25,2):mode==='wish'?.112:mode==='midnight'?.43:.92
  light+=(targetLight-light)*(1-Math.exp(-dt*8.5))
- flame=mode==='wish'?1-hold*.92:mode==='midnight'?seq(age,.84,.53):0
+ flame=mode==='wish'?1-hold*.92:mode==='midnight'?seq(age,0,.24):0
  // On slow devices keep the ink and input layers sharp.
  if(displayLimit>.82&&dt>.052)slowFrames++
  else slowFrames=Math.max(0,slowFrames-1)
@@ -5397,20 +5713,21 @@ function loop(now){
    displayLimit=Math.max(.82,Math.min(displayLimit,renderer.getPixelRatio())*.8)
    resize();slowFrames=0
  }
- work(dt);aim(dt)
+ work(dt);starCue.tick();aim(dt)
  renderer.render(scene,camera)
  $('loading').hidden=true
  requestAnimationFrame(loop)
 }
 // Shared checkpoint for an interrupted player.
 const checkpoint=new URL(location.href).searchParams.get('from')
-if(checkpoint==='fruit'||checkpoint==='bake'){
+if(['bake','fruit','spark'].includes(checkpoint)){
  wake=crewEnd
  cooking.fill(1);calls.fill(true);mix=1;collect(1)
  pen.position.set(-3.14,.93,-1.06)
- if(checkpoint==='fruit'){
+ if(checkpoint==='fruit'||checkpoint==='spark'){
    setting=3;temperature=180;icing=creamAmount=1;collect(2)
  }
+ if(checkpoint==='spark'){berries=slots=angleTurn=7;collect(3)}
  change(checkpoint)
  window.addEventListener('pointerdown',e=>{if(!e.target.closest('#audio')&&!muted)setAudio(true)},{once:true})
 }else change('start')
