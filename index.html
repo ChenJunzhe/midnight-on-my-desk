@@ -7,96 +7,46 @@
 <title>桌角的零点计划 · Midnight on My Desk</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{color:#fff2d4;background:#101529;font:16px/1.5 "Microsoft YaHei",system-ui,sans-serif;--sun:#ffdc89}
+:root{color:#fff2d4;background:#101529;font:16px/1.5 "Microsoft YaHei",system-ui,sans-serif}
 body{margin:0;overflow:hidden;user-select:none}
 #stage,#magic,#shade,#loading{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
-#shade{pointer-events:none;background:linear-gradient(#04091e80,transparent 19%,transparent 61%,#12091a80 79%,#0a0919f7);box-shadow:inset 0 0 13vmin #05082055}
-#magic{display:none}
-#loading{background:#0b1326;display:grid;place-items:center;letter-spacing:.2em;z-index:5}
+#shade{pointer-events:none;background:linear-gradient(#04091e44,transparent 15%,transparent 70%,#12091a48 83%,#0a0919dc);box-shadow:inset 0 0 10vmin #05082044}
+#magic,#blueprint{display:none}
+[hidden]{display:none!important}
+#loading{background:#0b1326;display:grid;place-items:center;letter-spacing:.16em;z-index:5}
 button{font:inherit;color:inherit;border:none;cursor:pointer;background:none;touch-action:manipulation}
-button:focus-visible{outline:3px solid #fff2ab;outline-offset:6px}
-button:disabled{opacity:.5;cursor:default}
-header{position:fixed;inset:max(4.2vh,env(safe-area-inset-top)) 4vw auto;display:flex;justify-content:space-between;pointer-events:none}
-nav,#readout{display:flex;gap:12px;align-items:center}
-#readout{color:#ffe5a4;font:600 19px Consolas,monospace;letter-spacing:.07em;text-shadow:0 2px 10px #151434}
-#readout svg{width:31px}
-#tokens{display:flex;gap:9px;margin-left:6px}
-b{width:11px;height:11px;border:1px solid #ffeba6;transform:rotate(45deg);border-radius:2px;background:#281831aa}
-b.won{background:#ffcf67;box-shadow:0 0 12px #ffbf41}
-.round{border:1px solid #ffedc271;background:#12132670;border-radius:50%;padding:10px;width:44px;height:44px;pointer-events:auto}
-.round:hover,.minor:hover{background:#241a31b0}
+button:focus-visible{outline:2px solid #fff2ab;outline-offset:5px}
+header{position:fixed;inset:max(3.4vh,env(safe-area-inset-top)) 3vw auto auto;pointer-events:none}
+nav{display:flex;gap:12px}
+.round{background:#1011263d;border-radius:50%;padding:10px;width:42px;height:42px;pointer-events:auto;opacity:.73}
+.round:hover{background:#241a31b0;opacity:1}
 .round svg{width:100%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
 .enabled .mute{display:none}
-main{position:fixed;bottom:max(5.6%,env(safe-area-inset-bottom));width:100%;text-align:center;pointer-events:none;text-shadow:0 2px 12px #100919,0 2px 28px #100919;padding:0 14px}
-#kicker,.postmark{color:var(--sun);font:bold clamp(10px,1.6vmin,14px)/1.4 Georgia,serif;letter-spacing:.28em}
-#kicker:before,#kicker:after{content:'✦';font-size:1.18em;margin:0 1em}
-h1{font:700 clamp(32px,6.1vmin,72px)/1.3 "STSong","Songti SC",SimSun,serif;letter-spacing:.09em;margin:8px 0 0}
-body.play h1{font-size:clamp(22px,3.8vmin,40px);letter-spacing:.04em}
-#hint{font-size:clamp(13px,1.98vmin,18px);margin:8px auto 0;letter-spacing:.05em;text-wrap:balance}
-#hint:empty,#kicker:empty{display:none}
-#actions{display:flex;align-items:center;justify-content:center;gap:16px}
-.primary,.minor{margin-top:clamp(14px,2.6vh,30px);border-radius:99px;position:relative;overflow:hidden;letter-spacing:.1em;font-weight:700;font-size:16px;pointer-events:auto}
-.primary{background:linear-gradient(170deg,#fff1b6,#ffc063);color:#4c260e;box-shadow:0 0 26px #fa832f50,inset 0 0 0 1px #ffedbd,0 3px #b2692e;padding:13px 32px;min-width:174px;isolation:isolate;touch-action:none}
-.primary:before{position:absolute;content:'';background:#ef9953;inset:0;z-index:-1;transform-origin:left;transform:scaleX(var(--progress,0))}
-.primary:hover:enabled{filter:brightness(1.09)}
-.primary:active:enabled{transform:translateY(2px)}
-.minor{padding:12px 17px;font-size:14px;background:#21182995;border:1px solid #fff4cf77}
-#toast{position:fixed;top:13%;left:50%;transform:translateX(-50%);pointer-events:none;background:#141429cc;color:#fff1c8;padding:10px 22px;border-radius:24px;width:max-content;max-width:94%;text-align:center;backdrop-filter:blur(12px)}
-.starpin{position:fixed;transform:translate(-50%,-50%);width:clamp(56px,10vmin,90px);aspect-ratio:1;border-radius:50%;cursor:grab;touch-action:none}
-.starpin:after{content:'';position:absolute;inset:9%;border-radius:50%;border:1px dashed #fff6c8cc;animation:pulse 2s ease-out infinite}
-.starpin:active{cursor:grabbing}
-.starpin:active:after{display:none}
-.pin{position:fixed;width:50px;height:50px;transform:translate(-50%,-50%);border-radius:50%;display:grid;place-items:center;text-shadow:0 1px 6px #802f00;color:#fff9db;font-size:20px}
-.pin:before,.pin:after{position:absolute;content:'';border-radius:50%;border:1.5px solid #fff1cf;width:32px;height:32px;background:#633c1e66;z-index:-1;box-shadow:0 0 16px #ffac48}
-.pin:after{animation:pulse 2s ease-out infinite;background:none}
-.pin:hover:before{background:#c66917}
-.pin.used:after{display:none}
-.pin.used:before{background:#126d5b}
-@keyframes pulse{to{width:55px;height:55px;opacity:0}}
-dialog{width:min(420px,90vw);max-height:85dvh;padding:38px 32px;border:0;background:#fff2cf;color:#4b291b;box-shadow:0 20px 100px #0b0713a6;transform:rotate(-1deg);border-radius:7px}
-dialog::backdrop{background:#0b081a99;backdrop-filter:blur(6px)}
-dialog h2{font:700 25px SimSun,serif}
-.postmark{color:#a05627;text-align:center;font-size:12px}
-#words{white-space:pre-line;line-height:1.95;overflow-wrap:anywhere;user-select:text}
-#signed{text-align:right}
-form{text-align:center}
-[hidden]{display:none!important}
-@media(max-height:570px){main{bottom:4%}h1{font-size:27px;margin-top:3px}body.play h1{font-size:19px}.primary,.minor{padding:8px 18px;margin-top:10px;font-size:14px}#hint{margin-top:3px}#toast{top:5%;font-size:13px}.round{width:38px;height:38px;padding:8px}}
-@media(max-width:540px){main{bottom:8%}#hint{line-height:1.9}nav{gap:6px}#actions{gap:9px}.primary{min-width:153px;padding-inline:21px}}
-h1{overflow-wrap:anywhere;text-wrap:balance}
-@media(max-width:480px){h1{font-size:clamp(24px,7.9vw,33px)}.pin{width:39px;height:42px}}
-@media(max-height:510px){#kicker{display:none}main{padding-inline:3vw}body.play h1{font-size:18px}}
-
-
-#blueprint{display:none}
-.order{width:96px;height:42px;letter-spacing:.08em;background:#ffeecc;color:#633620;font-size:15px;text-shadow:none;font-weight:bold;border:1px solid #ffd494;box-shadow:0 2px 16px #30200e77;border-radius:9px}
-.order:before{width:9px;height:9px;transform:rotate(45deg);border:0;border-radius:1px;bottom:-4px;background:inherit;box-shadow:none}
-.order:after{display:none}
-.order.used{opacity:0;pointer-events:none}
-.order:hover:before{background:#ffeecc}
-[data-scene=trace] #shade{background:linear-gradient(transparent 54%,#12091ab0 79%,#0a0919f7)}
+main{position:fixed;bottom:max(6.3%,env(safe-area-inset-bottom));width:100%;text-align:center;pointer-events:none;text-shadow:0 1px 4px #150918,0 2px 12px #100919,0 2px 22px #100919;padding:0 12px}
+h1{font:600 clamp(20px,3.85vmin,38px)/1.55 "STKaiti","KaiTi","STSong","Songti SC",SimSun,serif;letter-spacing:.055em;margin:0;text-wrap:balance;overflow-wrap:anywhere;color:#fff4d6}
 [data-scene=trace] main{bottom:4%}
-@media(max-width:510px){.order{width:73px;font-size:13px;padding:0}body.play h1{font-size:20px}main{bottom:6%}}
-
-
-#thermo{display:flex;gap:13px;align-items:center;justify-content:center;margin:10px auto 0;color:#ffecb0;font:bold 15px/1.2 Consolas,monospace;letter-spacing:.04em}
-#thermo div{width:clamp(94px,19vw,196px);height:10px;border-radius:9px;background:#201425c9;border:1px solid #ffdfa060;overflow:hidden}
-#thermo i{height:100%;display:block;background:linear-gradient(90deg,#ffe5a0,#ff9943,#ff502a);transform:scaleX(var(--heat,0));transform-origin:left;border-radius:9px}
-#degrees{text-align:right;min-width:62px}
-.handle{touch-action:none;cursor:grab;background:#72371c42;color:white;font-size:21px;font-weight:800;user-select:none;width:56px;height:56px}
-.handle:active{cursor:grabbing}
-.handle:before{background:#f5ad2247;border-color:#ffda85;border-width:2px}
-.handle:after{border-color:#ffdf6e}
-[data-scene="bake"] main{bottom:max(2.9%,env(safe-area-inset-bottom))}
-[data-scene="bake"] .primary{margin-top:10px}
-@media(max-height:540px){[data-scene="bake"] #hint{display:none}[data-scene="bake"] #thermo{margin-top:4px}[data-scene="bake"] .primary{padding-block:5px}}
-@media(max-height:500px){
- [data-scene=spark] #kicker{display:none}
- [data-scene=spark] main{bottom:3%}
- [data-scene=spark] .primary{font-size:14px;margin-top:6px;padding:7px 16px}
- [data-scene=spark] #hint{margin-top:2px;font-size:12px}
- [data-scene=spark] h1{font-size:18px}
-}
+[data-scene=start] #stage,[data-scene=fruit] #stage,[data-scene=mix] #stage,[data-scene=wish] #stage,[data-scene=frost] #stage{cursor:pointer}
+.pin,.starpin{position:fixed;transform:translate(-50%,-50%);padding:0;width:clamp(62px,11vmin,92px);aspect-ratio:1;border-radius:50%;touch-action:none}
+.starpin,.handle{cursor:grab}
+.starpin:active,.handle:active{cursor:grabbing}
+.order,.post{width:clamp(58px,14vmin,116px)}
+.order:before,.post:before{content:'';position:absolute;top:2%;right:25%;width:15%;aspect-ratio:1;clip-path:polygon(50% 0,63% 36%,100% 50%,63% 64%,50% 100%,37% 64%,0 50%,37% 36%);background:#fff5b9;animation:glint 1.72s ease-in-out infinite}
+.order:nth-child(2):before{animation-delay:-.52s}
+.order:nth-child(3):before{animation-delay:-.83s}
+.order:hover,.post:hover{background:radial-gradient(#fff5bf3b,transparent 70%)}
+@keyframes glint{0%,100%{transform:translateY(3px) scale(.4);opacity:.34}50%{transform:translateY(-6px) scale(1.14);opacity:1}}
+dialog{width:min(460px,90vw);max-height:86dvh;padding:34px clamp(25px,7vw,44px) 26px;border:0;background:linear-gradient(90deg,transparent 6%,#ce565343 6% calc(6% + 1px),transparent calc(6% + 1px)),#fff3d1;color:#522d20;box-shadow:0 20px 100px #0b0713a6;transform:rotate(-1deg);border-radius:5px}
+dialog::backdrop{background:#0b081a99;backdrop-filter:blur(6px)}
+dialog h2{font:700 22px "KaiTi",SimSun,serif;overflow-wrap:anywhere}
+.postmark{color:#744936;text-align:right;font:600 13px Georgia,serif;letter-spacing:.13em}
+.postmark span{color:#a7332b;font-size:22px;vertical-align:middle}
+#words{white-space:pre-line;font:19px/36px "STKaiti","KaiTi",serif;background:repeating-linear-gradient(transparent 0 35px,#28658038 35px 36px);overflow-wrap:anywhere;user-select:text;min-height:108px}
+#signed{text-align:right;overflow-wrap:anywhere}
+form{display:flex;gap:14px;align-items:center;justify-content:center;margin-top:28px}
+.primary{border-radius:32px;letter-spacing:.06em;font:600 15px "KaiTi",serif;color:#fff0bf;background:#9b3830;padding:12px 24px}
+#replay{width:40px;height:40px;font-size:23px;border:1px solid #6b382656;border-radius:50%}
+@media(max-width:540px){main{bottom:8%}h1{font-size:clamp(16px,4.53vw,21px);letter-spacing:0}nav{gap:6px}}
+@media(max-height:550px){main{bottom:4%}h1{font-size:18px}.round{width:36px;height:36px;padding:8px}}
 
 </style>
 <body>
@@ -104,31 +54,25 @@ h1{overflow-wrap:anywhere;text-wrap:balance}
 <div id="shade"></div>
 <canvas id="magic"></canvas><canvas id="blueprint" aria-label="按顺序点击或滑过亮起的数字，把它们连成蛋糕"></canvas>
 <header>
-<div id="readout"><svg viewBox="0 0 32 32"><path d="M24 23A13 13 0 0 1 10 5a12 12 0 1 0 14 18" fill="currentColor"/><path fill="currentColor" d="M21 2l1.8 6L28 10l-5.2 1.7-1.8 6-1.8-6L14 10l5.2-2z"/></svg><span id="hour">23:59</span><div id="tokens" hidden><b></b><b></b><b></b></div></div>
 <nav><button class="round" id="reset" title="回到初始视角" aria-label="回到初始视角" hidden><svg viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5m0 4v5h-5m-4 0H5v-5"/><circle cx="12" cy="12" r="3"/></svg></button>
 <button class="round" id="audio" title="开启音乐" aria-label="开启音乐"><svg viewBox="0 0 24 24"><path d="M4 10v4m4-8v12m4-15v18m4-15v12m4-8v4"/><path class="mute" d="M3 21L21 3"/></svg></button></nav>
 </header>
 <div id="targets"></div>
 <main aria-live="polite">
-<div id="kicker">MIDNIGHT ON MY DESK</div>
-<h1 id="caption">桌角的零点计划</h1>
-<p id="hint"></p>
-<div id="thermo" hidden><span id="degrees"></span><div><i></i></div><span id="setting"></span></div>
-<div id="actions"><button class="minor" id="secondary" hidden></button><button id="action" class="primary">关灯睡觉</button></div>
+<h1 id="caption">「嘘，能帮我把灯关了吗？」</h1>
 </main>
-<div id="toast" role="status" hidden></div>
 <dialog id="letter">
-<div class="postmark">✦　MIDNIGHT POST　✦</div>
+<div class="postmark"><span>♡</span> 熊仔邮局　·　零点来信</div>
 <h2 id="dear"></h2><p id="words"></p><div id="signed"></div>
-<form method="dialog"><button class="primary">收好这封信</button></form>
+<form method="dialog"><button type="button" id="replay" aria-label="从头再来">↻</button><button class="primary">收好这封信</button></form>
 </dialog>
 <div id="loading">✦　正在翻开作业本…</div>
 <script id="personal">
 // 编辑后运行 node build.cjs 即可更新离线网页。
 const gift={
  name:'今天的寿星',
- from:'和文具们一起保守秘密的人',
- letter:'那道没写完的题，留给明天吧。\n\n今晚，订书机练了好久才敢抱起一颗鸡蛋。圆规数了三遍，确认你的蛋糕上一颗草莓也没少。平时陪你写作业的那盏灯，今天偷偷学会了烤蛋糕。\n\n愿新的一岁，你有时间做喜欢的事，也能心安理得地发会儿呆。就算偶尔把线画歪了，也会有人陪你一起，画成一个圆。\n\n生日快乐！'
+ from:'小熊和书桌上的朋友们',
+ letter:'xxx（待定制）'
 }
 
 </script>
@@ -1536,7 +1480,8 @@ function createNight() {
 <script>
 // Ordered dot-to-dot tracing. The guide supplies curvature between successive hits.
 function createBlueprint(canvas, onProgress, onFinish) {
-  const p = canvas.getContext('2d'), tau = Math.PI * 2;
+  let p = canvas.getContext('2d');
+  const tau = Math.PI * 2;
   const { sin, cos } = Math;
   const clamp = n => Math.min(1, Math.max(0, n));
   const width = 446, depth = 144, y0 = -56, y1 = 211;
@@ -1558,7 +1503,13 @@ function createBlueprint(canvas, onProgress, onFinish) {
       ...curve([-8,-397],[12,-360],[77,-315],[0,-281])];
   }
   const flame=flamePath();
-  const guides = [top,side,candle,flame];
+  // A gently curving datum keeps the wave on the visible face of the cake.
+  // Each stop alternates between the crest and trough of a scallop.
+  const icing = samples(144,t => {
+    const x=2*t-1;
+    return [x*width,y0+depth*Math.sqrt(Math.max(0,1-x*x))+72-34*cos(3*tau*t)];
+  });
+  const guides = [top,side,icing,candle,flame];
   // Arc-length indexing keeps numbered stops equally spaced on the oval, even
   // where the ellipse becomes very steep. Give the two bottom corners stops too.
   const samplesPerStep=22;
@@ -1582,20 +1533,21 @@ function createBlueprint(canvas, onProgress, onFinish) {
     return {pts,dots:marks.map(i=>pts[i])};
   }
   const lines=[
-    route([[top,12]]),
-    route([[side.slice(0,2),2],[side.slice(1,-1),6],[side.slice(-2),2]]),
-    route([[candle.slice(0,2),2],[candle.slice(2,28),1],
-      [[[61,-258],[61,-60]],2],[candle.slice(29),1]])
+    route([[top,6]]),
+    route([[side.slice(0,2),1],[side.slice(1,-1),2],[side.slice(-2),1]]),
+    route(Array.from({length:6},(_,i)=>[icing.slice(i*24,i*24+25),1])),
+    route([[candle.slice(0,2),1],[candle.slice(2,28),1],
+      [[[61,-258],[61,-60]],1],[candle.slice(29),1]])
   ];
-  const colors=[coral,umber,teal];
-  const closed=i=>i!==1;
+  const colors=[coral,umber,coral,teal];
+  const closed=i=>i===0||i===3;
   const screen=([x,y])=>[w/2+scale*x,h*center+scale*y];
-  const targets=()=>round<3?lines[round].dots.map(screen):[];
-  const status=()=>({round,count,total:round<3?lines[round].dots.length:0,closing:!!doneAt,closed:closed(round)});
+  const targets=()=>round<lines.length?lines[round].dots.map(screen):[];
+  const status=()=>({round,count,total:lines[round]?.dots.length||0,closing:!!doneAt,closed:closed(round)});
   // Location of the real mechanical pencil on the sheet, including hand-off
   // between strokes. The 3D scene uses the same tip as the ink renderer.
   function tip(){
-    if(!active||round===3)return null;
+    if(!active||round===lines.length)return null;
     const r=lines[round];
     const [x,y]=screen(r.pts[Math.round(cursor)]);
     return {x,y,down:count>0&&!doneAt,round};
@@ -1629,10 +1581,6 @@ function createBlueprint(canvas, onProgress, onFinish) {
     p.save();p.globalAlpha*=clamp(f);fn();p.restore();
   }
   const front = (t,cy) => [-width*cos(t*Math.PI),cy+depth*sin(t*Math.PI)];
-  const icing = samples(128,t=>{
-    const [a,b]=front(t,y0);
-    return [a,b+47+23*sin(28*t)**4+29*sin(15*t)**8];
-  });
   function frost() {
     wash(top,'#ffddc5bb','#dc68601f',7);
     const oval=samples(120,t=>rim(t,y0,383,111));
@@ -1651,8 +1599,6 @@ function createBlueprint(canvas, onProgress, onFinish) {
     wash([...side,...samples(96,t=>front(1-t,y0))],'#ffdea59e','#c9723240',8);
     wash([...band,...jam.slice().reverse()],'#f18c88c2','#cc364a6e',7);
     pen(band,coral,4,4);pen(jam,'#b74947',4,4);
-    wash([...samples(96,t=>front(t,y0)),...icing.slice().reverse()],'#ffe3cbe6','#e66f7244',8);
-    pencil(icing,coral);
     pen(bottom.map(([a,b])=>[a,b-13]),'#b0644670',4,5);
     for(let i=0;i<104;i++) {
       const [a,b]=front(rand(),137+rand()*46);
@@ -1670,10 +1616,13 @@ function createBlueprint(canvas, onProgress, onFinish) {
     p.restore();
   }
   function finishCake(f) {
-    fade(f*2.1,()=>{
-      strawberry(-240,-97,-.26);strawberry(239,-99,.24);
-      strawberry(-132,-139,.09);strawberry(132,-143,-.11);
-    });
+    // The seven seats share the same spacing as the side drawing and the
+    // actual turntable. Paint the front row last to show the candle behind it.
+    const berry=i=>{
+      const a=tau*i/7;
+      strawberry(315*sin(a),-85+100*cos(a),.16*sin(a));
+    };
+    fade(f*2.1,()=>[3,4,2,5].forEach(berry));
     fade(f*2.5,()=>{
       wash(candle,'#bee2d8','#21899342',7);
       p.save();path(candle);p.clip();
@@ -1681,6 +1630,7 @@ function createBlueprint(canvas, onProgress, onFinish) {
       p.restore();
       pen(samples(32,t=>rim(t,-258,61,13)),teal,4,2);
     });
+    fade(f*2.1,()=>[1,6,0].forEach(berry));
     fade((f-.72)*4,()=>{
       pen([[0,-258],[1,-304]],umber,5);
       wash(flame,'#ffcb48','#ec6e3166',6);
@@ -1730,28 +1680,44 @@ function createBlueprint(canvas, onProgress, onFinish) {
       p.restore();
     }
   }
-  function render(now) {
+  function art(now) {
     seed=472;
-    p.setTransform(dpr,0,0,dpr,0,0);p.clearRect(0,0,w,h);
-    p.save();
-    p.translate(w*.5,h*center);p.scale(scale,scale);
     p.lineCap='round';p.lineJoin='round';
     const fill=round+(doneAt?clamp((now-doneAt)/470):0);
     fade(fill,frost);
     fade(fill-1,filling);
+    fade(fill-2,()=>wash([...samples(96,t=>front(t,y0)),...icing.slice().reverse()],'#ffe3cbe6','#e66f7244',8));
     p.setLineDash([13,11]);
     guides.forEach((line,i)=>{
-      if(i>=round)pen(line,i===round?'#255b6cad':'#554e655c',i===round?5:3.6,1.2);
+      if(i>=round&&round<lines.length)pen(line,i===round?'#255b6cad':'#554e655c',i===round?5:3.6,1.2);
     });
     p.setLineDash([]);
-    for(let i=0;i<3;i++){
+    for(let i=0;i<lines.length;i++){
       const pts=lines[i].pts;
       const end=round>i?pts.length:round===i?Math.round(cursor)+1:0;
       if(end>1)pencil(pts.slice(0,end),colors[i]);
     }
-    finishCake(fill-2);
+    finishCake(fill-3);
+  }
+  // Preserve the very same strokes on paper at full print resolution, even
+  // when the original tracing took place on a small portrait screen.
+  function ink(){
+    const out=document.createElement('canvas');
+    out.width=out.height=1000;
+    const ctx=p, state=[round,doneAt,seed];
+    p=out.getContext('2d');p.translate(500,500);
+    round=lines.length;doneAt=0;
+    art(0);
+    [round,doneAt,seed]=state;p=ctx;
+    return out;
+  }
+  function render(now) {
+    p.setTransform(dpr,0,0,dpr,0,0);p.clearRect(0,0,w,h);
+    p.save();
+    p.translate(w*.5,h*center);p.scale(scale,scale);
+    art(now);
     p.restore();
-    if(round<3&&!doneAt)markers(now);
+    if(round<lines.length&&!doneAt)markers(now);
   }
   function resize(){
     w=window.innerWidth;h=window.innerHeight;dpr=Math.min(window.devicePixelRatio||1,2);
@@ -1767,16 +1733,16 @@ function createBlueprint(canvas, onProgress, onFinish) {
     const goal=samplesPerStep*(Math.max(0,count-1)+partial);
     // Follow fast strokes without lagging more than a single stop behind.
     cursor=Math.min(goal,Math.max(goal-samplesPerStep,cursor+elapsed*.248));
-    if(doneAt && now-doneAt>(round===2?1060:675)){
+    if(doneAt && now-doneAt>(round===lines.length-1?1060:625)){
       release();round++;count=partial=cursor=doneAt=0;
       render(now);
-      if(round===3){onFinish();return;}
+      if(round===lines.length){onFinish();return;}
       onProgress(status(),'new');
     }else render(now);
     if(active)frame=requestAnimationFrame(run);
   }
   function connect(){
-    if(!active||doneAt||round===3)return;
+    if(!active||doneAt||round===lines.length)return;
     count++;partial=0;hitAt=performance.now();
     if(count===lines[round].dots.length)doneAt=hitAt;
     onProgress(status(),doneAt?'complete':'dot');
@@ -1787,9 +1753,10 @@ function createBlueprint(canvas, onProgress, onFinish) {
   function down(e){
     if(pointer!==null||!active||doneAt||e.button>0)return;
     const pts=targets(), here=[e.clientX,e.clientY];
-    tolerance=e.pointerType==='touch'?23:16;
     const n=pts[count],nearby=gap(n,pts[count+1]||pts[count-1]);
-    tolerance=Math.min(tolerance,nearby*.59);
+    // A finger can start a little off centre. Keep short strokes distinct,
+    // particularly where the candle turns on a narrow screen.
+    tolerance=Math.min(e.pointerType==='touch'?27:21,Math.max(12,nearby*.61));
     const hit=gap(here,n)<=tolerance;
     if(!hit&&(!count||gap(here,pts[count-1])>tolerance+4)){
       missed=performance.now();
@@ -1842,7 +1809,7 @@ function createBlueprint(canvas, onProgress, onFinish) {
   }
   function assist(){if(active){release();connect();}}
   function crop(){return {x:w/2,y:h*center,size:1000*scale,dpr};}
-  return {start,stop,assist,targets,status,tip,crop};
+  return {start,stop,assist,targets,status,tip,crop,ink};
 }
 
 </script><script>
@@ -2345,11 +2312,11 @@ const music = (() => {
 
 </script>
 <script>
-// A celadon mixing bowl. The hand, whisk, batter and droplets share one stirring phase.
+// School lunchbox with a rolling lid, nested walls and a stainless cake mould.
 function createBowl() {
   const T=THREE, {PI,sin,cos,pow,max,min,sqrt}=Math, tau=2*PI;
   const bowl=new T.Group();
-  bowl.name='薄荷绿折叠碗';
+  bowl.name='小熊折叠午餐盒';
   const V=(x,y,z)=>new T.Vector3(x,y,z);
   const clamp=x=>max(0,min(1,x));
   const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
@@ -2403,33 +2370,215 @@ function createBowl() {
     g.setIndex(idx);g.setAttribute('position',pos);g.setAttribute('color',rgb);
     return {g,pos,rgb};
   }
-  // Each enamel sleeve travels on its own flange. The widths never change:
-  // when parked, the five sleeves nest around the edge of the serving plate.
-  const bands=[];
-  const lathe=(points,color)=>new T.LatheGeometry(points.map(([r,y])=>new T.Vector2(r,y)),72);
+  // Profiles around a rounded rectangle. Each sleeve nests around the previous
+  // one. A circular steel insert inside keeps the cake and rotating plate round.
+  function shell(profile){
+    const n=96, {g,pos}=rings(n,profile.length,false);
+    for(let i=0;i<n;i++) {
+      const x=sin(tau*i/n),z=cos(tau*i/n),u=Math.abs(x),v=Math.abs(z);
+      profile.forEach(([a,b,r,y],j)=>{
+        // Intersect a ray with the two straight sides or the corner fillet.
+        const flat=min(a/u,b/v), w=a-r,d=b-r;
+        const c=w*u+d*v;
+        const t=flat*u>w&&flat*v>d?c+sqrt(max(0,c*c-w*w-d*d+r*r)):flat;
+        pos.setXYZ(j*n+i,x*t,y,z*t);
+      });
+    }
+    g.computeVertexNormals();
+    return g;
+  }
+  const bands=[], jade=0x2aa89f, dark=0x167372, milk=0xfff3cf, orange=0xff8345;
+  function rounded(w,h,d,r){
+    const shape=new T.Shape();
+    const a=w/2-r,b=h/2-r;
+    for(let j=0;j<4;j++){
+      const t=j*PI/2;
+      shape.absarc((j===0||j===3?1:-1)*a,(j<2?1:-1)*b,r-.008,t,t+PI/2);
+    }
+    shape.closePath();
+    return new T.ExtrudeGeometry(shape,{depth:d-.016,bevelThickness:.008,bevelSize:.008,
+      bevelSegments:2,curveSegments:4}).center();
+  }
+  const base=rigid('饭盒底托与防滑硅胶圈',enamel,(add)=>{
+    add(shell([[1.27,1.27,1.27,.039],[1.508,1.502,.401,.015],[1.583,1.575,.413,.027],
+      [1.631,1.622,.425,.091],[1.636,1.629,.426,.151],[1.631,1.625,.422,.179],
+      [1.609,1.606,.406,.196],[1.288,1.288,1.288,.196],[1.267,1.267,1.267,.134]]),jade);
+    add(shell([[1.505,1.499,.399,.004],[1.564,1.559,.421,.004],[1.583,1.575,.413,.031]]),dark);
+    add(shell([[1.633,1.629,.427,.119],[1.64,1.633,.431,.127],[1.64,1.633,.431,.144],
+      [1.635,1.627,.425,.151]]),0x85e3c8);
+  });
+  base.castShadow=base.receiveShadow=true;
   for(let i=0;i<5;i++){
-    const r=1.29+i*.063;
-    const sleeve=rigid('伸缩碗壁 '+(i+1),enamel,(add,dot,line)=>{
-      add(lathe([[r,.014],[r+.039,.014],[r+.052,.037],[r+.052,.216],
-        [r+.059,.248],[r+.058,.256],[r+.007,.256],[r,.244],[r,.014]]),
-        [0x3c898d,0x56adac,0x76c9c0,0x9de3d5,0xb2eddd][i]);
-      add(lathe([[r+.052,.061],[r+.054,.062],[r+.054,.082],[r+.052,.082]]),0x256b71);
-      add(new T.TorusGeometry(r+.033,i===4?.035:.023,8,72),0xffc35d,0,.246,0,1,1,1,PI/2);
-      for(let j=0;j<48;j++){
-        const a=j*tau/48;
-        dot(j%2?0xfff1b7:0xffc052,(r+.055)*sin(a),.159,(r+.055)*cos(a),.021,.026,.008,0,a);
+    const a=1.38+.044*i,b=1.36+.044*i,r=.271+.044*i;
+    const sleeve=rigid('伸缩饭盒 · 第'+(i+1)+'节',enamel,(add,dot,line)=>{
+      const section=(n,y)=>[a+n,b+n,r+n,y];
+      add(shell([section(0,.015),section(.027,.015),section(.037,.036),section(.037,.217),
+        section(.04,.235),section(.037,.253),section(.006,.253),section(0,.234),section(0,.015)]),
+        [0x3aa898,0x65c6ad,0x90dac4,0xaeead0,milk][i]);
+      if(i<4){
+        add(shell([section(.038,.046),section(.039,.064)]),0x38978d);
+        add(shell([section(.037,.203),section(.042,.215),section(.041,.232)]),0xd2f6db);
+        return;
       }
-      if(i===4)for(const sign of [-1,1]){
-        line(0xffc558,[V(1.57*sign,.159,-.32),V(1.65*sign,.159,-.3),
-          V(1.67*sign,.159,0),V(1.65*sign,.159,.3),V(1.57*sign,.159,.32)],.046);
+      add(shell([section(.034,.204),section(.061,.216),section(.072,.236),
+        section(.072,.29),section(.063,.302),section(.052,.306),
+        [1.52,1.52,1.52,.306],[1.506,1.506,1.506,.298],[1.497,1.497,1.497,.274]]),jade);
+      add(shell([section(.071,.248),section(.073,.261),section(.071,.275)]),0x89e2c2);
+      for(const s of [-1,1]){
+        line(orange,[V(s*1.58,.159,-.33),V(s*1.67,.159,-.309),V(s*1.672,.159,0),
+          V(s*1.67,.159,.309),V(s*1.58,.159,.33)],.045);
+        // Raised rubber stops, so small mitten hands stay on the handles.
+        for(const d of [-1,1]){
+          dot(0xffb254,s*1.671,.159,d*.292,.055,.057,.049);
+          add(cylinder,0xd15f2a,s*1.591,.159,d*.33,.074,.048,.074,0,0,PI/2);
+        }
+        add(cylinder,0x216968,s*.991,.23,1.607,.048,.466,.048,0,0,PI/2);
       }
     });
     sleeve.castShadow=sleeve.receiveShadow=true;
     bands.push(sleeve);
   }
-  bowl.userData.extend=amount=>{
-    // The rim lifts the uppermost sliding sleeve first, then catches each lip.
+  // The steel lining stretches from the tray to the top rim. Air around the
+  // liner in each corner gives the sleeve hardware somewhere to disappear.
+  const liner=rigid('圆形不锈钢内胆',metal,add=>{
+    const profile=[[1.502,1],[1.483,.972],[1.478,.904],[1.304,.07],[1.274,.012],[1.211,0]];
+    add(new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),80),0xdef1ef);
+  });
+  liner.position.y=.13;
+  liner.receiveShadow=true;
+  const label=texture(640,100,(p,w,h)=>{
+    p.fillStyle='#fff9df';p.fillRect(0,0,w,h);
+    p.lineWidth=6;p.strokeStyle='#ee9e5c';p.strokeRect(6,6,w-12,h-12);
+    p.fillStyle='#195e62';p.font='bold 78px "Microsoft YaHei", sans-serif';
+    p.textAlign='center';p.fillText('八（2）班',w/2,77);
+    for(const x of [62,w-62]){
+      p.save();p.translate(x,50);p.rotate(PI/4);p.fillStyle='#f59a4b';
+      p.fillRect(-18,-18,36,36);p.restore();
+    }
+  });
+  const labelPlane=mesh(base,'班级姓名贴',new T.PlaneGeometry(.821,.128),
+    new T.MeshStandardMaterial({map:label,roughness:.73}));
+  labelPlane.position.set(0,.112,1.638);
+  const clip=rigid('橘色饭盒搭扣',enamel,add=>{
+    add(rounded(.361,.224,.082,.051),orange,0,-.1,.072);
+    add(cylinder,0xffac58,0,0,.031,.059,.365,.059,0,0,PI/2);
+    for(const y of [-.1,-.132,-.164])add(rounded(.218,.019,.028,.009),
+      0xffbd74,0,y,.112);
+  });
+  const clips=[clip,clip.clone()];
+  clips.forEach((obj,i)=>{
+    bands[4].add(obj);obj.position.set(i?.991:-.991,.23,1.607);obj.castShadow=true;
+  });
+  // The illustrated top is one piece of flexible plastic. Its printed surface
+  // winds around a spindle along the back edge rather than vanishing on cue.
+  const coverArt=texture(1024,1024,(p,w,h)=>{
+    function oval(x,y,rx,ry,c){
+      p.fillStyle=c;p.beginPath();p.ellipse(x,y,rx,ry,0,0,tau);p.fill();
+    }
+    function spark(x,y,r,c){
+      p.beginPath();p.fillStyle=c;
+      for(let i=0;i<10;i++){
+        const d=i%2?r*.52:r;
+        p.lineTo(x+sin(i*PI/5)*d,y-cos(i*PI/5)*d);
+      }
+      p.closePath();p.fill();
+    }
+    const cacao='#683f31', fudge='#9c5a31', toast='#d68a44', vanilla='#fff5ce';
+    p.fillStyle='#a6edd7';p.fillRect(0,0,w,h);
+    p.fillStyle='rgba(255,255,227,.43)';
+    for(let i=0;i<16;i++){
+      p.fillRect(i*64,0,32,h);p.fillRect(0,i*64,w,32);
+    }
+    oval(512,509,421,421,'#45a7a3');
+    oval(512,509,403,403,vanilla);
+    p.lineWidth=6;p.strokeStyle='#f5b05a';p.setLineDash([11,10]);
+    p.beginPath();p.arc(512,509,379,0,tau);p.stroke();p.setLineDash([]);
+    // A toy bear with a little nori-wrapped rice ball.
+    for(const x of [343,681]){
+      oval(x,377,81,84,fudge);oval(x,377,52,52,'#ffc49b');
+    }
+    oval(512,514,232,187,fudge);oval(512,506,224,183,toast);
+    oval(512,548,99,74,'#ffdfa5');
+    for(const s of [-1,1]){
+      oval(512+s*121,486,17,25,cacao);oval(506+s*121,479,6,6,'#fffefa');
+      oval(512+s*162,544,33,17,'#ff945c');
+    }
+    oval(512,529,30,19,cacao);oval(503,524,8,4,'#fff2d3');
+    p.strokeStyle=cacao;p.lineWidth=9;p.lineCap='round';
+    p.beginPath();p.moveTo(512,532);p.lineTo(512,552);p.quadraticCurveTo(490,582,466,557);
+    p.moveTo(512,552);p.quadraticCurveTo(534,582,558,557);p.stroke();
+    p.beginPath();p.moveTo(473,627);p.quadraticCurveTo(512,564,551,627);
+    p.lineTo(626,735);p.quadraticCurveTo(666,805,595,805);
+    p.lineTo(429,805);p.quadraticCurveTo(358,805,398,735);p.closePath();
+    p.fillStyle='#fffefd';p.fill();p.stroke();p.fillStyle='#265b4a';p.fillRect(466,713,92,93);
+    for(const s of [-1,1]){
+      oval(512+s*141,719,63,59,fudge);oval(512+s*141,710,59,58,toast);
+      oval(512+s*141,716,25,21,'#ffcc93');
+      for(let i=-1;i<=1;i++)oval(512+s*141+i*20,685+6*i*i,8,10,'#ffcc93');
+      spark(512+s*265,585,38,'#ff9947');spark(512+s*295,460,24,'#f7cc4b');
+      spark(512+s*158,248,24,'#ff9947');
+    }
+    p.font='bold 69px "Microsoft YaHei",sans-serif';p.fillStyle='#226563';
+    p.textAlign='center';p.fillText('午餐时间',512,264);
+    // A family name can be added later, the label stays unassigned for now.
+    p.fillStyle='#fffbea';p.fillRect(293,878,438,93);
+    p.lineWidth=5;p.strokeStyle='#e18542';p.strokeRect(293,878,438,93);
+    p.fillStyle='#405966';p.font='bold 47px "Microsoft YaHei",sans-serif';
+    p.fillText('姓名',371,941);
+    p.lineWidth=3;p.strokeStyle='#405966';p.beginPath();p.moveTo(448,945);p.lineTo(701,945);p.stroke();
+  });
+  const cols=8,rows=104,idx=[],uv=[],xx=[],zz=[];
+  for(let j=0;j<=rows;j++){
+    const z=1.522*(j*2/rows-1),dz=max(0,Math.abs(z)-1.237);
+    const half=1.257+sqrt(max(0,.285*.285-dz*dz));
+    zz.push(z);
+    for(let i=0;i<=cols;i++){
+      const x=half*(i*2/cols-1);
+      xx.push(x);uv.push(.5+x/3.084,1-j/rows);
+      if(i<cols&&j<rows){
+        const a=j*(cols+1)+i,b=a+cols+1;
+        idx.push(a,b,a+1,a+1,b,b+1);
+      }
+    }
+  }
+  const lidGeo=new T.BufferGeometry();
+  const lidPos=new T.BufferAttribute(new Float32Array(xx.length*3),3);
+  lidGeo.setIndex(idx);lidGeo.setAttribute('position',lidPos);lidGeo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  const lid=mesh(bowl,'小熊午餐盒卷盖',lidGeo,new T.MeshStandardMaterial({map:coverArt,side:T.DoubleSide,roughness:.45}));
+  lid.receiveShadow=lid.castShadow=true;lid.frustumCulled=false;
+  const spool=rigid('饭盒卷轴',enamel,add=>{
+    for(const s of [-1,1]){
+      add(cylinder,jade,s*1.553,.211,-1.551,.162,.071,.162,0,0,PI/2);
+      add(cylinder,milk,s*1.588,.211,-1.551,.078,.026,.078,0,0,PI/2);
+    }
+    add(cylinder,dark,0,.211,-1.551,.068,3.08,.068,0,0,PI/2);
+  });
+  spool.castShadow=true;
+  let lastCover=-1;
+  function openCover(f){
+    if(lastCover===f)return;
+    lastCover=f;
+    const unlock=smooth(f/.25)-.88*smooth((f-.73)/.27);
+    clips.forEach(o=>o.rotation.x=-1.13*unlock);
+    const travel=3.32*smooth((f-.17)/.83);
+    for(let j=0;j<=rows;j++){
+      let z=zz[j]-travel,y=.377;
+      if(z<-1.551){
+        const distance=-z-1.551;
+        const radius=sqrt(.166**2-.006*distance);
+        const angle=(.166-radius)/.003;
+        z=-1.551-radius*sin(angle);
+        y=.211+radius*cos(angle);
+      }
+      for(let i=0,k=j*(cols+1);i<=cols;i++,k++)lidPos.setXYZ(k,xx[k],y,z);
+    }
+    lidPos.needsUpdate=true;lidGeo.computeVertexNormals();
+  }
+  bowl.userData.extend=(amount,cover=amount)=>{
+    openCover(cover);
+    // The highlighters lift the rim, which picks up one sleeve at each stop.
     bands.forEach((band,i)=>band.position.y=.042+.005*i+.207*max(0,4*amount-4+i));
+    liner.scale.y=bands[4].position.y+.28-liner.position.y;
     return bands[4].position.y+.159;
   };
   bowl.userData.extend(0);
@@ -2539,7 +2688,8 @@ function createBowl() {
     }
     for(let j=0;j<bandCount;j++)for(let i=0;i<steps;i++){
       const k=j*steps+i,u=j/(bandCount-1),a=tau*i/steps;
-      const y=height(u,a), r=u*(radial+.018)+.103*power*u**6;
+      const y=height(u,a), wall=1.318+.174*clamp((y-.203)/.867);
+      const r=min(wall,u*(radial+.018)+.103*power*u**6);
       fluid.pos.setXYZ(k,r*sin(a),y,r*cos(a));
       const spiral=cos(4*a-1.72*angle+12*u);
       const fold=pow(.5+.5*spiral,5)*power*u;
@@ -3673,12 +3823,28 @@ dome([[0,-.224],[.47,-.27],[.82,-.48],[1.03,-.71],[1.155,-1.11]],lampInner)
 ring(shade,0,-1.1,0,1.19,.052,gold).rotation.x=PI/2
 sphere(shade,0,-.83,0,.451,.46,.451,bulb)
 const lampGlow=halo(shade,0,-1.24,0,3.6,0xff981f,.86)
-const lampCord=group(shade,.83,-1,0)
-const chain=cylinder(lampCord,0,-.53,0,.022,1.06,gold)
-const tassel=group(lampCord,0,-1.06,0)
-sphere(tassel,0,0,0,.117,.152,.117,gold)
-cylinder(tassel,0,.108,0,.085,.067,0xb76b22)
-ring(tassel,0,-.195,0,.124,.028,gold)
+// A sliding brass eyelet on the rim keeps the pull clear of the lunchbox.
+const cordMount=group(shade,1.129,-1.10,.377)
+cordMount.rotation.y=-Math.atan(1/3)
+const cordRail=cylinder(cordMount,0,0,0,.032,1,gold,.032,12)
+cordRail.rotation.z=PI/2
+const lampCord=group(cordMount)
+sphere(lampCord,0,0,0,.08,.068,.08,gold)
+const chain=cylinder(lampCord,0,-.5,0,.011,1,0x794029,.011,8)
+const tassel=group(lampCord,0,-1,0)
+const redLacquer=new T.MeshStandardMaterial({color:0xde101c,roughness:.23,emissive:0xa8050e,emissiveIntensity:.24})
+sphere(tassel,0,0,0,.178,.178,.178,redLacquer)
+cylinder(tassel,0,.177,0,.04,.048,gold,.074,20)
+sphere(tassel,-.059,.081,.144,.032,.022,.014,basic(0xffead2)).rotation.z=.44
+// Three amber lenses set in the enamel replace the floating thermostat.
+const heatLenses=[-.44,0,.44].map(a=>{
+ const mount=group(shade,.436*sin(a),.054,.436*cos(a))
+ mount.rotation.y=a
+ sphere(mount,0,0,0,.076,.076,.03,gold)
+ const glass=basic(0x2b2323)
+ sphere(mount,0,0,.019,.057,.057,.032,glass)
+ return {glass,glow:halo(mount,0,0,.057,.37,0xffae46,0)}
+})
 ao(lamp,0,0,4,3.8)
 const cake=add(scene,createCake(),0,.162,.15);cake.scale.setScalar(1.12);ao(cake,0,0,4.87,4.8,0)
 const clock=group(scene,-1.72,0,-4.74)
@@ -3838,7 +4004,7 @@ for(let i=0;i<3;i++){
  v.multiplyScalar(.36+.054*sin(v.x*7+v.z*13+i*3)+.052*cos(v.y*13));pos.setXYZ(n,v.x,v.y,v.z)
  }
  geo.computeVertexNormals()
- const m=mesh(clutter,geo,new T.MeshStandardMaterial({color:0xf3efdc,flatShading:true}),...[[1.34,.357,-4.76],[-5.94,.367,-.39],[6.79,.367,.09]][i]);m.rotation.y=i
+ const m=mesh(clutter,geo,new T.MeshStandardMaterial({color:0xf3efdc,flatShading:true}),...[[-5.32,.357,-4.56],[-5.94,.367,-.39],[6.79,.367,.09]][i]);m.rotation.y=i
 }
 const silver=0xa8b6bb
 function biro(x,z,a,c){
@@ -3857,48 +4023,14 @@ const pen=add(scene,createCreamPen())
 const staplerShadow=ao(scene,-4.33,.72,2.92,2.58,.038)
 const pouchShadow=ao(scene,4.13,-.645,5.62,2.36,.069)
 
-const parcel=present(scene,3.18,.026,.591,0xd64439)
 const lampFace=group(shade,0,-.725,1.086)
 for(let side of [-1,1]){
  const eye=sphere(lampFace,.3*side,0,.047,.087,.134,.057,0x192137)
  sphere(eye,.18,.343,.88,.32,.25,.25,basic(0xffffdd))
 }
-for(const g of [stapler,pen,pouch,homework,lamp,clutter,cake,parcel])g.traverse(o=>{
+for(const g of [stapler,pen,pouch,homework,lamp,clutter,cake])g.traverse(o=>{
  if(o.isMesh&&!o.material.transparent&&!o.material.isMeshBasicMaterial){o.castShadow=true;o.receiveShadow=true}
 })
-let sketchNote
-function keepSketch(){
- const drawing=$('blueprint')
- const {x,y,size,dpr}=blueprint.crop(),side=size*dpr
- const map=texture(512,512,p=>{
-   p.drawImage(drawing,x*dpr-side*.5,y*dpr-side*.5,side,side,0,0,512,512)
- })
- const sketch=page(doodleSheet,map,0,.011,0,1,1)
- const start=doodleSheet.worldToLocal(onSheet(x,y))
- const span=onSheet(x-size/2,y).distanceTo(onSheet(x+size/2,y))
- sketchNote=k=>{
-   sketch.position.lerpVectors(start,V(1.01,.011,1.83),k)
-   sketch.scale.setScalar(span+(1.47-span)*k)
-   sketch.rotation.y=-.13*k
- }
- sketchNote(0)
- sketch.material.transparent=true;sketch.material.depthWrite=false
- sketch.rotation.order='YXZ'
-}
-
-function present(p,x,y,z,c,scale=1){
- let g=group(p,x,y,z);g.scale.setScalar(scale)
- box(g,0,.24,0,.65,.46,.438,c)
- box(g,0,.442,0,.687,.11,.465,c)
- box(g,0,.262,0,.12,.5,.476,gold)
- box(g,0,.262,0,.695,.501,.08,gold)
- for(let i of [-1,1]){
- let loop=ring(g,i*.106,.592,0,.098,.026,gold)
- loop.scale.set(1.25,.7,1);loop.rotation.z=i*.53
- }
- sphere(g,0,.551,0,.08,.08,.08,gold)
- return g
-}
 
 </script><script>
 // Tiny glints and a paper-thin cone of warm light under the desk lamp.
@@ -3929,7 +4061,7 @@ const flecks=texture(256,256,(p,w,h)=>{
 flecks.wrapS=flecks.wrapT=T.RepeatWrapping
 flecks.colorSpace=T.NoColorSpace
 const varnished=new Set()
-for(const prop of [cake,mug,parcel,lamp]){
+for(const prop of [cake,mug,lamp]){
  prop.traverse(o=>{
    const mat=o.material
    if(!mat?.isMeshStandardMaterial||varnished.has(mat))return
@@ -3961,7 +4093,7 @@ function onSheet(x,y){
 }
 function work(dt){
  const a=seq(wake,.9,1.93),b=seq(wake,9.49,1.86),c=seq(wake,.53,1.29)
- const walkBack=mode==='ready'?seq(age,.16,1.18):['spark','midnight','wish','party'].includes(mode)?1:0
+ const walkBack=mode==='ready'?seq(age,.16,1.18):['letter','spark','midnight','wish','party'].includes(mode)?1:0
  const on=mode==='party'||mode==='wish'||mode==='midnight'
  const beat=mode==='party'?Math.abs(sin(time*5.1)):0
  const [e,f,u]=cooking
@@ -3978,7 +4110,7 @@ function work(dt){
  const unzip=mode==='unzip'?seq(age,.51,.68):['start','wake','paper'].includes(mode)?0:1
  pouch.userData.tick(time,b,.18*b+.82*unzip)
  const delivery=mode==='fruit'?seq(age,0,1.68):mode==='ready'?1-seq(age,0,1.54):0
- const carry=mode==='paper'?seq(age,1.52,1.49):mode==='unzip'?1:mode==='trace'?1:mode==='dish'?1-seq(age,1,2.6):0
+ const carry=mode==='paper'?seq(age,1.52,1.49):mode==='unzip'?1:mode==='trace'||mode==='plan'?1:mode==='dish'?1-seq(age,1,2.6):0
  pouch.position.set(4.11-.81*b+carry*1.47,.061+b*(1.079+.066*sin(time*3.64)+beat*.238),-.645-.785*b)
  if(mode==='unzip'){
    const sail=seq(age,0,1.12)-seq(age,1.86,1.46)
@@ -3986,7 +4118,7 @@ function work(dt){
  }
  pouch.position.lerp(V(2.48,2.33,-.68),delivery)
  // Give the star a clear route off the book and return for the birthday wish.
- const aside=mode==='spark'?seq(age,.25,1.67):mode==='midnight'?1-seq(age,0,1.26):0
+ const aside=mode==='ready'?seq(age,6,2.4):walkBack
  pouch.position.x+=3.06*aside
  pouch.position.y+=.42*sin(PI*aside)+.14*aside
  pouch.rotation.set(.07*b*(1-delivery),(.414-.8*b)*(1-delivery),.087*sin(time*2.76)*b*(1-delivery)-.17*aside)
@@ -4019,7 +4151,7 @@ function work(dt){
  backdrop.userData.tick(time,light)
  slidePaper(sheetPhase())
  // The pink pencil stands up, then carries a whisk and a pastry nozzle in turn.
- let tip=V(-3.14,.93,-1.06),dir=V(-.46,.91,-.12)
+ let tip=V(-4.32,.93,-.83),dir=V(-.46,.91,-.12)
  const writing=mode==='trace'?blueprint.tip():null
  if(writing){
    tip=onSheet(writing.x,writing.y)
@@ -4056,12 +4188,11 @@ function work(dt){
  cake.userData.build(risen,icing,creamAmount,Math.floor(berries+.000001)/7,wax)
  cake.userData.tick(time,flame)
  fruitCrew.userData.tick(time,delivery,berries)
-  parcel.visible=mode==='party'
- parcel.position.set(1.926,.258,1.44);parcel.rotation.y=.36
+ teddy.tick()
 }
 
 </script><script>
-// Transformations are scrubbed by one clock, including the replay and skip controls.
+// A single clock keeps the folding parts and dialogue in sync.
 const crewEnd=13.4
 const forklift=add(scene,createForklift()),derrick=add(scene,createDerrick())
 const eggCrew=add(scene,createEggStation(stapler))
@@ -4118,15 +4249,14 @@ function advanceMontage(dt){
  for(const [at,sound,name,words] of cues){
    if(was<at&&wake>=at){
      music.play(sound)
-     if(words)panel(name,words,'','','跳过变身')
+     if(words)panel(name,words)
    }
  }
  if(wake>=crewEnd&&was<crewEnd)finishMontage()
 }
 function finishMontage(){
  wake=crewEnd
- panel('全员到齐','「给自己画个蛋糕吧。」','你来连点画图，我们照着做。','铺开草稿纸　→','重看变身')
- $('reset').hidden=false
+ panel('长尾夹','「给自己画个蛋糕吧，我们去搬纸！」')
 }
 function animateCrew(t){
  const atHome=beforeKitchen()
@@ -4135,6 +4265,7 @@ function animateCrew(t){
  const [e,f,u]=cooking, deploy=seq(wake,3.79,1.84)
  const hoist=seq(wake,6.54,2.09)
  forklift.userData.tick(t,deploy,stocking,f)
+ forklift.position.x=2.95*clear
  // The crane folds back after it has recovered its empty butter wrapper.
  derrick.userData.tick(t,hoist*(1-clear),stocking*(1-clear),u,seq(wake,11.58,1.51)*(1-stocking))
  // An eraser gets wheels and carries the egg carton. Shells go back on the same cart.
@@ -4348,6 +4479,8 @@ const paperDuration=4.55
 const pageCrew=[-1,1].map(sign=>add(scene,createPageClip(sign)))
 const paperDepth=5.03, paperStart=5.39, paperEnd=.24-paperDepth/2
 const pageTravel=paperStart-paperEnd
+let prepareChart
+function keepSketch(){prepareChart(true)}
 function sheetPhase(){
  return mode==='paper'?age:['wake','start'].includes(mode)?0:paperDuration
 }
@@ -4377,7 +4510,7 @@ function facePaper(){
      p.fillRect(random()*w,random()*h,1+random()*4,.97)
    }
  })
- const nx=28,nz=52
+ const nx=64,nz=52
  const geo=new T.PlaneGeometry(5.9,paperDepth,nx,nz).rotateX(-PI/2)
  const paperFace=mesh(doodleSheet,geo,paperMat(paper))
  paperFace.material.side=T.DoubleSide
@@ -4385,8 +4518,17 @@ function facePaper(){
  const shadow=mesh(doodleSheet,new T.PlaneGeometry(5.98,paperDepth+.066,nx,nz).rotateX(-PI/2),
    new T.MeshBasicMaterial({color:0x492430,transparent:true,depthWrite:false,opacity:.24}))
 
+ let chart
+ prepareChart=fromTrace=>{
+   if(!chart)chart=foldingChart(paperFace,shadow,nx,nz,fromTrace)
+ }
  let lastPhase=-1
  return function slide(t){
+   if(!['start','wake','paper','unzip','trace'].includes(mode)){
+     prepareChart(false)
+     chart()
+     return
+   }
    if(lastPhase===t){
      if(t===paperDuration)pageCrew.forEach(clip=>{
        clip.userData.tick({time:time,awake:1,grip:1,travel:pageTravel,effort:0,ground:-.015})
@@ -4443,6 +4585,209 @@ function paperShot(){
  const wide=seq(age,1.29,2.94), high=seq(age,2.53,1.99)
  return shot(-.21*(1-wide),.375-.14*wide,edge-.085+2.73*wide,
     5.62+2.3*wide,3.36+3.22*wide,.399+.235*wide+.37*high,-.065+.165*sin(wide*PI))
+}
+
+// The lower centre quarter becomes the face of the folded drawing. Ink and
+// construction lines share this coordinate system in both the flat and 3D views.
+const detail={x:300,y:318,size:453}
+function constructionPrint(source,ink){
+ return texture(1536,1312,(p,w,h)=>{
+   p.drawImage(source,0,0,w,h)
+   p.translate(w*.25,h*.5)
+   const blue='#104675', line='#296491', milk='#f5fcf5', gold='#ffc657'
+   const rect=(x,y,a,b,c)=>{p.fillStyle=c;p.fillRect(x,y,a,b)}
+   function stroke(path,weight=3,c=line){
+     p.beginPath()
+     path.forEach(([x,y],i)=>i?p.lineTo(x,y):p.moveTo(x,y))
+     p.strokeStyle=c;p.lineWidth=weight;p.stroke()
+   }
+   function label(msg,x,y,size,c=blue){
+     p.font='700 '+size+'px "Microsoft YaHei",sans-serif'
+     p.fillStyle=c;p.fillText(msg,x,y)
+   }
+   function circle(x,y,r,c,outline=blue){
+     p.beginPath();p.arc(x,y,r,0,tau)
+     p.fillStyle=c;p.fill();p.strokeStyle=outline;p.lineWidth=3;p.stroke()
+   }
+   function dim(x1,x2,y,msg){
+     const x=(x1+x2)/2
+     stroke([[x1,y],[x2,y]])
+     for(const d of [-1,1]){
+       const n=d<0?x1:x2
+       stroke([[n-16*d,y-6],[n,y],[n-16*d,y+6]],4)
+       stroke([[n,y-18],[n,y+18]],2)
+     }
+     rect(x-59,y-19,118,38,milk)
+     label(msg,x-50,y+10,26)
+   }
+   rect(0,0,768,656,blue)
+   rect(10,9,748,636,milk)
+   for(let x=16;x<755;x+=20)rect(x,10,x%100===16?2:1,634,'#2b749833')
+   for(let y=13;y<644;y+=20)rect(10,y,748,y%100===13?2:1,'#2b749833')
+   rect(20,20,728,65,blue)
+   rect(33,32,14,41,gold)
+   label('草莓蛋糕  /  施工图',69,66,39,milk)
+   label('A–01',613,66,38,gold)
+   p.setLineDash([13,8])
+   stroke([[300,93],[300,504]],2)
+   stroke([[53,292],[524,292]],2)
+   stroke([[98,294],[98,527]],2)
+   stroke([[502,294],[502,527]],2)
+   p.setLineDash([])
+   dim(98,502,514,'Ø 18 cm')
+   p.save();p.translate(54,501);p.rotate(-PI/2);dim(35,206,0,'8 cm');p.restore()
+   stroke([[540,102],[540,546]],3)
+   stroke([[553,322],[740,322]],2)
+   // The top view corresponds to the seven places on the turntable.
+   label('俯视图',605,134,28)
+   circle(646,227,77,'#e6f5ff')
+   circle(646,227,11,gold)
+   for(let i=0;i<7;i++){
+     const a=tau*i/7
+     circle(646+54*sin(a),227+54*cos(a),13,'#ff796c','#a5444d')
+   }
+   label('剖面图',605,369,28)
+   rect(570,401,151,113,blue)
+   for(const [y,dy,c] of [[405,21,'#fff2de'],[430,32,'#ffdc98'],[465,11,'#f66c73'],[479,31,'#ffdc98']])
+     rect(574,y,143,dy,c)
+   for(let k=0;k<8;k++)for(const y of [430,479])
+     stroke([[575+k*17,y+29],[588+k*17,y+3]],2,'#995930')
+   rect(20,561,728,74,blue)
+   label('草莓 × 7',68,609,32,milk)
+   label('蜡烛 × 1',299,609,32,milk)
+   rect(515,573,211,50,gold)
+   label('零点开工组',540,608,30)
+   for(let x of [263,483])rect(x,574,2,47,'#9bb8d2')
+   if(ink){
+     const {x,y,size}=detail
+     p.drawImage(ink,x-size/2,y-size/2,size,size)
+   }
+ })
+}
+
+// Coordinates for the two leaves of a desktop tent. The rear edge moves
+// toward the pencil first, then the pair of clips drag the tent into place.
+function chartPose(t,park){
+ const raise=seq(t,1.35,1.48)
+ const place=seq(t,2.43,1.09)
+ const pitch=1.403*raise+.031*sin(PI*seq(t,2.82,.37))
+ const depth=.5*paperDepth*cos(pitch)
+ const height=.5*paperDepth*sin(pitch)
+ const x=-1.56*place-1.72*park
+ const z=paperEnd+depth+.93*raise-1.02*place-.09*park
+ const yaw=.103*place+.34*park
+ return {raise,place,pitch,depth,height,x,z,yaw}
+}
+function foldingChart(face,shadow,nx,nz,fromTrace){
+ const ink=blueprint.ink()
+ const pageMap=face.material.map
+ const print=constructionPrint(pageMap.image,ink)
+ const pos=face.geometry.attributes.position
+ let slide=null
+ if(fromTrace){
+   // Ground the last frame of the 2D drawing in the exact paper plane before
+   // the camera starts moving. This also works after rotating a phone.
+   const {x,y,size}=blueprint.crop()
+   const origin=doodleSheet.worldToLocal(onSheet(x,y))
+   const span=onSheet(x-size/2,y).distanceTo(onSheet(x+size/2,y))
+   const panel=constructionPrint(pageMap.image,null)
+   const panelMesh=page(doodleSheet,panel,0,.004,0,5.9,paperDepth)
+   const sheetInk=new T.CanvasTexture(ink);sheetInk.colorSpace=T.SRGBColorSpace
+   const drawing=page(doodleSheet,sheetInk,0,.011,0,1,1)
+   drawing.renderOrder=2
+   for(const o of [drawing,panelMesh]){
+     o.material.transparent=true;o.material.depthWrite=false
+   }
+   const finish=V((detail.x-384)*5.9/1536,.01,detail.y*paperDepth/1312)
+   slide=t=>{
+     const f=seq(t,.03,.92)
+     drawing.position.lerpVectors(origin,finish,f)
+     drawing.scale.setScalar(span*(1-f)+detail.size*5.9/1536*f)
+     panelMesh.material.opacity=seq(t,.35,.57)
+     if(t<1.01)return
+     doodleSheet.remove(drawing,panelMesh)
+     drawing.material.dispose();panelMesh.material.dispose()
+     panel.dispose();sheetInk.dispose();slide=null
+   }
+ }
+ const pad=ao(scene,0,0,4.81,1.77,.23,.62)
+ let lastT=-1,lastPark=-1
+ return function pose(){
+   const t=mode==='plan'?age:4.86
+   const park=mode==='plan'?0:mode==='dish'?seq(age,.31,1.66):1
+   const {raise,place,pitch,depth,height,x,z,yaw}=chartPose(t,park)
+   if(slide)slide(t)
+   if(!slide&&face.material.map!==print){
+     face.material.map=print
+     face.receiveShadow=false
+     pageMap.dispose()
+     face.material.emissiveMap=print
+     face.material.emissive.setHex(0x757c8e)
+     face.material.needsUpdate=true
+   }
+   const roll=seq(t,1.02,1.18)
+   const base=.234+.062*sin(PI*place)
+   const moving=seq(t,.13,.86)
+   if(lastT!==t||lastPark!==park){
+     lastT=t;lastPark=park
+     doodleSheet.position.set(x,base,z)
+     doodleSheet.rotation.y=yaw
+     shadow.material.opacity=.24*(1-roll)
+     shadow.visible=roll<1
+     pad.visible=raise>.02
+     pad.position.set(x,.229,z);pad.rotation.order='YXZ';pad.rotation.y=yaw
+     pad.material.opacity=.55*raise
+     // Curl the wide margins like two scrolls. The middle crease rises by
+     // exactly as much as the projected depth contracts, keeping the feet down.
+     // Leave the dimension lines and title block clear of the inner arc of
+     // each roll, even when foreshortened on a portrait phone.
+     const seam=5.9*19/nx
+     const curvature=5.89*roll/(2.95-seam)
+     for(let i=0;i<=nx;i++){
+       const u=(i/nx-.5)*5.9, outer=Math.max(0,Math.abs(u)-seam)
+       const angle=curvature*outer
+       const lateral=curvature?Math.sign(u)*(Math.min(Math.abs(u),seam)+sin(angle)/curvature):u
+       const curl=curvature?(1-cos(angle))/curvature:0
+       for(let j=0;j<=nz;j++){
+         const v=j*2/nz-1, ridge=1-Math.abs(v)
+         const bend=curl*(1-raise*Math.exp(-Math.abs(v)*7))
+         const y=height*ridge+bend*cos(pitch)
+         const d=depth*v+Math.sign(v)*bend*sin(pitch)
+         pos.setXYZ(j*(nx+1)+i,lateral,y,d)
+       }
+     }
+     pos.needsUpdate=true
+     face.geometry.computeVertexNormals()
+     face.geometry.computeBoundingSphere()
+   }
+   pageCrew.forEach((clip,i)=>{
+     const sign=i?1:-1
+     const around=seq(t,2.15+i*.12,.95)
+     const edge=(i?1.65:2.06)*(1-moving)+1.34*moving
+     const side=edge+.89*sin(around*PI)+.52*around
+     const distance=.73*moving+1.89*around+1.94*place+1.49*park
+     const walk=sin(PI*moving)+sin(PI*around)+sin(PI*place)+sin(PI*park)
+     const loc=V(sign*side,0,depth*(2*around-1)+(.82-.23*park)*around)
+     clip.position.copy(doodleSheet.localToWorld(loc))
+     clip.rotation.y=yaw-sign*(.19*around+.63*sin(PI*around))
+     const ground=.219*(1-seq(-clip.position.x,2.97,.53))
+     clip.userData.tick({time,awake:1,grip:1-sin(PI*moving)-.87*sin(PI*around),
+       travel:pageTravel+distance,effort:Math.min(1,walk),ground:ground-base})
+   })
+ }
+}
+
+function planShot(){
+ const {x,z,yaw,height,depth,raise,place}=chartPose(age,0)
+ const top=seq(age,0,1.13)
+ return shot(x,.25+.52*height,z+depth*.56*top,
+   7.36-1.37*top-1.18*place,6.54-1.43*top-1.32*place,
+   1.37-1.14*raise,yaw+.09*sin(PI*raise))
+}
+function advancePlan(dt){
+ cueList(dt,[[.22,'draw'],[.98,'click'],[1.35,'tug','「卷好两边，一起把图纸立起来！」'],
+   [2.41,'gear'],[3.4,'click','「草莓七颗，蜡烛一支，照着做！」']])
+ if(age>=4.86)change('dish')
 }
 
 </script><script>
@@ -4578,7 +4923,7 @@ function createBearer(sign){
      link(hip,ankle,.031*pop,metal)
      link(hip,joint.lerpVectors(hip,ankle,.47),.042*pop,dark)
      shoulder.set(inward*.133,.326,s*.081).applyQuaternion(barrel.quaternion).add(barrel.position)
-     target.set(inward*.43,handle,s*.195)
+     target.set(inward*.318,handle,s*.195)
      hand.position.set(inward*.203,.319+.031*s*cos(stride)*walk,s*.187)
        .lerp(target,hold).lerp(shoulder,1-pop)
      hand.scale.setScalar(pop)
@@ -4901,7 +5246,7 @@ function createCourier(){
 </script>
 <script>
 // The desk is one continuous set. All carry distances are in world units.
-const beforeKitchen=()=>['start','wake','paper','unzip','trace','dish'].includes(mode)
+const beforeKitchen=()=>['start','wake','paper','unzip','trace','plan','dish'].includes(mode)
 const assistants=[-1,1].map(s=>add(scene,createBearer(s)))
 const runner=add(scene,createCourier())
 const carShadow=ao(scene,0,0,3.02,1.85,.01,.81)
@@ -4953,7 +5298,7 @@ function dishShot(){
  return shot(pos.x,.66,pos.z+.26,6.62+1.24*wide,4.8+1.6*wide,.48+.22*wide-.17*seq(age,5.03,1.37),.04+.16*wide)
 }
 function advanceDish(dt){
- cueList(dt,[[.83,'gear'],[1.73,'click'],[2.15,'motor','「一边一个，抬稳啦！」'],[5.22,'click','「往上拉，把盘子变成碗！」'],
+ cueList(dt,[[.83,'gear'],[1.73,'click'],[2.15,'motor','「一边一个，抬稳啦！」'],[4.68,'click'],[5.05,'zip'],[5.22,'click','「再拉一把，饭盒就撑开啦！」'],
   [5.41,'gear'],[5.83,'click'],[6.21,'click'],[6.56,'click'],[6.82,'gear']])
  if(age>=7.37)change('kitchen')
 }
@@ -4971,7 +5316,7 @@ function setTable(){
  wetDough.position.set(place.x,y+.011,place.z)
  wetDough.material.opacity=.81-.39*lift
  const spread=seq(t,5.41,1.45)*(1-(mode==='unmold'?seq(age,.33,1.97):score>=2?1:0))
- const handle=bowl.userData.extend(spread)
+ const handle=bowl.userData.extend(spread,seq(t,4.59,.96))
  const clear=mode==='kitchen'?seq(age,0,1.33):beforeKitchen()?0:1
  assistants.forEach((o,i)=>{
    const sign=i?1:-1
@@ -4983,7 +5328,6 @@ function setTable(){
      handle:place.y+handle-floor,distance:travel*7.68+clear*2.14,
      effort:walk+sin(PI*clear)})
  })
- if(sketchNote&&mode==='dish')sketchNote(seq(age,0,.83))
 }
 
 // The vehicle parks radially: its extended socket is directly over the wick.
@@ -5000,7 +5344,7 @@ function courierShot(){
    4.35+2.56*enter-1.43*close,4.08+1.93*enter-.56*close,.495-.141*enter,parkYaw+.4-.84*enter-.19*close)
 }
 function transport(){
- const t=mode==='ready'?age:['spark','midnight','wish','party'].includes(mode)?deliveryEnd:0
+ const t=mode==='ready'?age:['letter','spark','midnight','wish','party'].includes(mode)?deliveryEnd:0
  runner.position.copy(drive(t))
  runner.rotation.y=parkYaw
  carShadow.position.copy(runner.position);carShadow.position.y+=.005
@@ -5019,58 +5363,85 @@ function transport(){
 function advanceCourier(dt){
  cueList(dt,[[1.12,'gear'],[1.79,'click'],[2.54,'gear','「找到啦，最后一根蜡烛！」'],[3.32,'motor'],
  [5.41,'click','「抬高一点，别碰到草莓。」'],[5.74,'gear'],[7.38,'plop','「正中间，刚刚好。」'],[8.54,'motor']])
- if(age>=deliveryEnd)change('spark')
+ if(age>=deliveryEnd)change('letter')
 }
 
 </script><script>
-// The brass pull is projected from the moving lamp, so both tapping and dragging
-// operate the actual chain. The thermostat follows the selected power with inertia.
+// The transparent touch target tracks the centre of the lacquered pull.
 let setting=0, temperature=25, ovenPower=0, chainOffset=0, ovenFinish=0, cordPointer=null, tugAt=-2
-const cordPos=()=>tassel.localToWorld(V(0,-.115,0))
-function setupOven(){
- $('thermo').hidden=false
- const knob=pin('向下拉灯绳','↓',cordPos,()=>{})
+const cordPos=()=>tassel.getWorldPosition(V())
+const cordTravel=.56
+const heatLevels=[25,80,135,180]
+let releasePhase=0
+function setupCord(){
+ const knob=pin('台灯红色拉球','',cordPos,()=>{})
  knob.classList.add('handle')
+ const fraction=e=>clamp((e.clientY-cordPointer.top)/cordPointer.span)
  knob.onpointerdown=e=>{
-   if(setting===3||cordPointer)return
-   cordPointer={id:e.pointerId,top:e.clientY}
+   if(setting===3||cordPointer||e.button>0)return
+   // Convert the actual length of a pull to pixels at this camera angle.
+   const p=cordPos(),q=p.clone()
+   q.y-=cordTravel
+   const span=(p.project(camera).y-q.project(camera).y)*innerHeight/2
+   cordPointer={id:e.pointerId,top:e.clientY,span:Math.max(22,span)}
    knob.setPointerCapture(e.pointerId)
  }
  knob.onpointermove=e=>{
-   if(cordPointer?.id===e.pointerId)chainOffset=clamp((e.clientY-cordPointer.top)/Math.min(72,innerHeight*.106))
+   if(cordPointer?.id===e.pointerId)chainOffset=fraction(e)
  }
  knob.onpointerup=e=>{
    if(cordPointer?.id!==e.pointerId)return
-   const tap=Math.abs(cordPointer.top-e.clientY)<8
+   const tap=Math.abs(cordPointer.top-e.clientY)<=9
+   const depth=fraction(e)
    cordPointer=null
-   if(tap||chainOffset>.36)pullCord()
    chainOffset=0
+   if(tap||depth>=.28)pullCord(depth)
  }
- knob.onpointercancel=knob.onlostpointercapture=()=>{cordPointer=null;chainOffset=0}
+ knob.onpointercancel=knob.onlostpointercapture=e=>{
+   if(cordPointer?.id===e.pointerId){cordPointer=null;chainOffset=0}
+ }
  knob.onclick=e=>{if(!e.detail)pullCord()}
 }
-function pullCord(){
- if(mode!=='bake'||setting>=3||age<1.19||age-tugAt<.29)return
+function pullCord(depth=0){
+ if(mode==='start'){
+   releasePhase=Math.asin(clamp(depth))/PI
+   nextStep();return
+ }
+ if(mode!=='bake'||setting>=3||age<1.19)return
+ releasePhase=Math.asin(clamp(depth))/PI
  tugAt=age;setting++
  music.play('click');music.note(setting)
- $('caption').textContent=['','「灯丝亮啦，再拉一下。」','「快看，面糊在冒泡！」','「金灿灿的，要长高啦！」'][setting]
- $('hint').textContent=setting<3?'继续拉灯绳，把灯调到第 3 档。':'等面糊慢慢鼓起来。'
- if(setting===3){action.hidden=true;clearPins()}
+ $('caption').textContent=['','「嘻，暖和了，再拉我一下！」','「还有一盏小灯没亮呢！」','「闻到了吗？是蛋糕的香味！」'][setting]
+ if(setting===3)clearPins()
 }
 const hotBulb=add(scene,new T.PointLight(0xffb648,0,4.9),0,2,.24)
 const lightPool=halo(scene,0,1.58,.24,3.86,0xffba42,0)
 const amber=new T.Color(0xff962d),whiteHeat=new T.Color(0xffda83)
+const unlitGlass=new T.Color(0x2b2323)
 function animateLamp(reach,heat){
- const since=mode==='bake'?age-tugAt:5
- const pull=Math.max(chainOffset,since<.48?sin(PI*seq(since,0,.48))**.65:0)
- const length=1.06+.63*pull
- lampCord.position.x=.83+.25*reach
- lampCord.rotation.z=reach*(.26+.11*Math.sin(11*since)*Math.exp(-since*3))
+ const since=mode==='bake'?age-tugAt:mode==='wake'?age:5
+ // A tap plays the whole motion. A drag springs back from the release height.
+ const phase=releasePhase+since/.46
+ const pull=cordPointer?chainOffset:phase<1?sin(PI*phase):0
+ const length=1.02+cordTravel*pull
+ const extension=.095+.768*reach
+ cordRail.scale.y=extension
+ cordRail.position.x=extension/2
+ lampCord.position.x=extension
+ // The mounting point follows the shade, but the line always obeys gravity.
+ cordMount.getWorldQuaternion(lampCord.quaternion).invert()
  chain.scale.y=length
  chain.position.y=-length/2
  tassel.position.y=-length
  const active=mode==='bake'||mode==='unmold'
  const power=active?ovenPower*reach:0
+ redLacquer.emissiveIntensity=.24+(active&&setting<3?reach*(.49+.26*sin(time*5)):0)
+ heatLenses.forEach(({glass,glow},i)=>{
+   const on=active&&i<setting?reach:0
+   const warm=seq(temperature,heatLevels[i],heatLevels[i+1]-heatLevels[i])
+   glass.color.copy(unlitGlass).lerp(amber,on).lerp(whiteHeat,warm*on)
+   glow.material.opacity=on*(.45+.55*warm)
+ })
  hotBulb.position.copy(shade.localToWorld(V(0,-1.27,0)))
  hotBulb.color.copy(amber).lerp(whiteHeat,power)
  hotBulb.intensity=power*6.2
@@ -5080,14 +5451,9 @@ function animateLamp(reach,heat){
  oven(heat)
 }
 function advanceOven(dt){
- action.disabled=age<1.19||age-tugAt<.33
- const setpoint=[25,80,135,180][setting]
+ const setpoint=heatLevels[setting]
  temperature=Math.min(setpoint,temperature+dt*(29+13*setting))
  ovenPower+=(setting/3-ovenPower)*(1-Math.exp(-dt*6.3))
- const fraction=(temperature-25)/155
- $('degrees').textContent=Math.round(temperature)+' °C'
- $('thermo').style.setProperty('--heat',fraction)
- $('setting').textContent=setting+' / 3 档'
  if(temperature===180){
    if(!ovenFinish)music.play('win')
    ovenFinish+=dt
@@ -5128,12 +5494,9 @@ function advanceFruit(dt){
    berries=Math.min(7,target,berries+dt*.84)
    if(Math.floor(old)!==Math.floor(berries)){
      music.play('plop')
-     $('caption').textContent='稳稳接住 '+Math.floor(berries)+' / 7 颗草莓'
+     $('caption').textContent=['','「稳稳接住啦！」','「慢一点，我的夹子有点滑！」','「这一颗好像小爱心！」','「嘿，我俩配合得真好！」','「盘子再转过来一点儿！」','「最后一颗，给它留个位置！」','「好啦，围成一圈啦！」'][Math.floor(berries)]
    }
  }
- action.disabled=age<1.69||slots>Math.floor(berries)
- const label=action.disabled?'圆规搬运中…':'转一格　↶'
- if(action.textContent!==label)action.textContent=label
  if(berries>=7)change('ready')
 }
 function carousel(){
@@ -5148,6 +5511,254 @@ function carousel(){
    o.material.color.setHex(i===Math.floor(berries)?0xffdc4a:0xfffaec)
    o.scale.setScalar(i===Math.floor(berries)?1.18+.19*pulse:1)
  })
+}
+
+</script><script>
+// The bear, its letter and the pencil stay in the scene from bedtime to midnight.
+function makePostBear(){
+ const root=group(scene),body=group(root),head=group(body,0,1.69,0)
+ root.name='小熊邮差'
+ const weave=texture(256,256,p=>{
+   p.fillStyle='#dfdfdf';p.fillRect(0,0,256,256)
+   for(let i=0;i<18000;i++){
+     const x=random()*256,y=random()*256
+     p.strokeStyle=i%2?'#69696944':'#ffffffb8'
+     p.beginPath();p.moveTo(x,y);p.lineTo(x+random()*5-3,y-1-random()*4);p.stroke()
+   }
+ })
+ weave.wrapS=weave.wrapT=T.RepeatWrapping;weave.repeat.set(4,3)
+ weave.colorSpace=T.NoColorSpace
+ const cloth=color=>new T.MeshStandardMaterial({color,roughness:1,map:weave,bumpMap:weave,bumpScale:.006})
+ const honey=cloth(0xcd793e),butter=cloth(0xffd698),pink=cloth(0xf09372),pad=cloth(0x974632)
+ const scarf=cloth(0xa82328),stripe=cloth(0xffd88a)
+ const glossy=new T.MeshStandardMaterial({color:0x281629,roughness:.2})
+ const white=basic(0xffffde)
+ const stitch=0x773428
+ const eyes=[],feet=[],paws=[],arms=[]
+ sphere(body,0,.735,0,.655,.759,.527,honey)
+ sphere(body,0,.614,.322,.488,.57,.245,butter)
+ sphere(head,0,0,0,.855,.733,.68,honey)
+ sphere(head,0,-.181,.556,.415,.302,.212,butter)
+ sphere(head,0,-.106,.763,.14,.092,.067,glossy)
+ sphere(head,-.036,-.083,.826,.033,.014,.008,white)
+ rod(head,V(0,-.16,.77),V(0,-.235,.765),.011,stitch)
+ for(const s of [-1,1]){
+   sphere(head,.614*s,.535,-.095,.318,.328,.162,honey)
+   sphere(head,.627*s,.549,.021,.208,.222,.075,pink)
+   const eye=group(head,.327*s,.035,.624)
+   eyes.push(eye)
+   sphere(eye,0,0,0,.082,.104,.055,glossy)
+   sphere(eye,-.018,.032,.049,.025,.023,.012,white)
+   const cheek=sphere(head,.526*s,-.146,.52,.12,.063,.023,pink)
+   cheek.rotation.y=s*.59
+   rope(head,[[0,-.226,.765],[s*.077,-.271,.76],[s*.145,-.224,.747]],.012,stitch)
+   const leg=group(body,.46*s,.286,.278);feet.push(leg)
+   leg.rotation.y=.24*s
+   sphere(leg,0,.015,.089,.319,.341,.349,honey)
+   sphere(leg,0,-.014,.352,.215,.239,.119,butter)
+   sphere(leg,0,-.072,.451,.111,.095,.024,pad)
+   for(let j=-1;j<=1;j++)sphere(leg,.092*j,.062+(1-Math.abs(j))*.03,.449,.038,.052,.019,pad)
+   const paw=group(body);paws.push(paw)
+   sphere(paw,0,0,0,.186,.197,.195,honey)
+   sphere(paw,.042*s,-.021,.135,.113,.135,.064,butter)
+   arms.push(sphere(body,0,0,0,.19,.5,.19,honey))
+ }
+ // Visible top seam and a checked neckerchief.
+ for(let j=0;j<8;j++){
+   const a=.37+j*.135
+   const seam=V(0,.736*sin(a),.685*cos(a))
+   rod(head,seam,V(0,.736*sin(a+.078),.685*cos(a+.078)),.009,stitch,6)
+ }
+ const neck=group(body,0,1.116,.058)
+ neck.rotation.z=-.074
+ for(const [y,r,c] of [[0,.129,scarf],[.047,.103,stripe],[-.047,.102,stripe]]){
+   const loop=ring(neck,0,y,0,.526,r,c);loop.rotation.x=PI/2;loop.scale.y=.87
+ }
+ const knot=group(neck,.339,-.035,.459)
+ for(const s of [-1,1]){
+   const tail=sphere(knot,s*.088,-.194,.014,.099,.243,.061,scarf)
+   tail.rotation.z=s*.46
+   sphere(tail,0,-.51,0,1,.093,1.024,stripe)
+ }
+ sphere(knot,0,0,0,.132,.118,.105,scarf)
+ // A small wooden box makes a seat behind the butter drawer.
+ const seat=group(scene,.477,0,-4.814)
+ box(seat,0,.482,0,1.57,.936,1.153,0x9b4931)
+ box(seat,0,.965,0,1.61,.129,1.206,0xda8e4e)
+ box(seat,0,.784,0,1.582,.043,1.173,0xfbbb70)
+ box(seat,0,.696,.586,.227,.216,.048,gold)
+ ao(seat,0,0,3.6,2.6);ao(seat,0,0,2.04,1.4,1.035)
+ const floor=ao(scene,0,0,2.92,1.68,.044)
+ const padBoard=group(seat,0,1.344,.832)
+ padBoard.rotation.x=.14
+ box(padBoard,0,0,0,1.39,.06,.87,0xb77546)
+ for(let s of [-1,1])box(seat,.61*s,1.178,.533,.079,.364,.11,0x994d2f)
+ // Airmail stationery. Tiny ink curves grow directly below the moving nib.
+ const letter=group(body)
+ letter.name='小熊手里的信'
+ const inkMap=texture(576,384,(p,w,h)=>{
+   p.fillStyle='#fff7d8';p.fillRect(0,0,w,h)
+   for(let y=115;y<h-26;y+=45){
+     p.fillStyle='#6c9f9f80';p.fillRect(33,y,w-66,2)
+   }
+   print(p,'给今天的寿星',45,70,32,'#703829','KaiTi','bold')
+   print(p,'♥',492,73,43,'#b42f3e')
+ })
+ const inkPen=inkMap.image.getContext('2d')
+ const written=page(letter,inkMap,0,0,.012,1.152,.768,false)
+ const mail=group(letter)
+ const envelope=texture(768,512,(p,w,h)=>{
+   p.fillStyle='#fff2c8';p.fillRect(0,0,w,h)
+   for(let j=0;j<2;j++){
+     p.save();p.translate(j*w,j*h);p.rotate(j*PI)
+     for(let i=0;i<=w;i+=32){
+       p.fillStyle=i%64?'#af2837':'#316979'
+       p.beginPath();p.moveTo(i,0);p.lineTo(i+17,0);p.lineTo(i+6,19);p.lineTo(i-11,19);p.fill()
+     }
+     p.restore()
+   }
+   p.lineWidth=4;p.strokeStyle='#c48752'
+   p.beginPath();p.moveTo(0,h-22);p.lineTo(w/2,166);p.lineTo(w,h-22);p.stroke()
+   p.fillStyle='#ffdfa4'
+   p.beginPath();p.moveTo(0,21);p.lineTo(w/2,306);p.lineTo(w,21);p.fill();p.stroke()
+   print(p,'♡',619,426,66,'#a74234','Georgia','bold')
+ })
+ page(mail,envelope,0,0,.018,1.152,.768,false)
+ cylinder(mail,0,-.041,.033,.124,.047,0xb7242b).rotation.x=PI/2
+ const seal=texture(128,128,p=>{p.textAlign='center';print(p,'♥',64,97,94,'#ffcd80')})
+ const heart=page(mail,seal,0,-.041,.058,.213,.213,false)
+ heart.material.transparent=true
+ box(letter,0,0,0,1.15,.765,.023,0xffeac2)
+ const glow=halo(letter,0,-.035,.081,2.35,0xffbd45,0)
+ const pencil=group(body)
+ // The tiny red pencil comes to rest next to the ear after signing.
+ cylinder(pencil,0,.6,0,.054,.863,0xc43128,.054,6)
+ cylinder(pencil,0,.11,0,.054,.135,0xffdfa5,.015,6)
+ cylinder(pencil,0,.026,0,.021,.052,0x2b2134,0,8)
+ cylinder(pencil,0,1.01,0,.058,.1,gold)
+ cylinder(pencil,0,1.098,0,.055,.096,0xf5a18e)
+ const rimLight=add(scene,new T.PointLight(0xffd293,0,4.7))
+ const here=V(.477,1.046,-4.814),there=V(3.56,.061,-.74)
+ const start=V(),end=V(),direction=V(),pencilAxis=V(),paperPos=V(),nib=V(),top=V(0,1,0)
+ const seatAngle=new T.Quaternion().setFromEuler(new T.Euler(.14-PI/2,0,0))
+ const offerAngle=new T.Quaternion()
+ let lastMark=-1
+ function mark(u){
+   const line=Math.floor(u*6),x=(u*6)%1
+   return [66+408*x+8*sin(301*x),106+45*line+9*sin(157*x)+8*sin(49*x)]
+ }
+ function scribble(u){
+   const count=Math.floor(1080*u)
+   if(count>lastMark){
+     inkPen.lineWidth=3;inkPen.strokeStyle='#345179'
+     inkPen.beginPath()
+     for(let i=Math.max(0,lastMark);i<=count;i++){
+       const [x,y]=mark(i/1080)
+       if(i%180===0||i===lastMark)inkPen.moveTo(x,y)
+       else inkPen.lineTo(x,y)
+     }
+     inkPen.stroke();lastMark=count;inkMap.needsUpdate=true
+   }
+   return mark(u)
+ }
+ const position=()=>letter.localToWorld(V(0,0,.04))
+ const pawPos=i=>paws[i].localToWorld(V(0,0,.18))
+ const flash=group(body)
+ const goldTrim=basic(0xffd875)
+ for(let j=0;j<8;j++){
+   const s=group(flash)
+   box(s,0,0,0,.125,.014,.017,goldTrim);box(s,0,0,0,.014,.125,.017,goldTrim)
+ }
+ function tick(){
+   const writing=mode==='letter',magic=mode==='spark',party=mode==='party'
+   const after=magic||mode==='midnight'||mode==='wish'||party
+   const t=writing?age:after?6:0
+   const sign=seq(t,1.11,1.33),lift=seq(t,1.42,1.37),fold=seq(t,2.68,.94)
+   const hop=magic?seq(age,1.25,1.67):after?1:0
+   const bow=magic?seq(age,1.98,1.15):mode==='midnight'?1-seq(age,0,1):0
+   const flight=magic?starCue.flight:mode==='midnight'?2:0
+   const pull=magic?starCue.power*(1-seq(flight,0,.18)):0
+   const give=party?seq(age,1.26,1.54):0
+   const jump=sin(PI*hop)
+   const breathe=.018*sin(time*3.7)
+   root.position.lerpVectors(here,there,hop)
+   root.position.y+=1.89*jump
+   root.position.x-=.26*jump
+   floor.position.set(root.position.x,.058,root.position.z);floor.material.opacity=.82*hop
+   body.rotation.z=-.126*jump+.04*give*sin(time*3)
+   body.position.y=breathe*lift+.026*give*sin(time*4.3)
+   head.rotation.x=.39*(1-lift)+.042*sin(time*3.31)-.19*jump-.14*bow+.16*seq(flight,.9,1)
+   head.rotation.y=.125*sin(time*2.47)*(1-lift)-.32*hop+.21*bow+.36*give
+   head.rotation.z=.043*sin(time*2.4)-.094*lift+.18*bow+.19*give
+   feet.forEach((f,i)=>{f.rotation.x=-.31*jump+.094*sin(time*3+i)*lift})
+   eyes.forEach((eye,i)=>{eye.scale.y=1-.96*Math.pow(Math.max(0,cos(time*2.42)),68)-.28*pull*i})
+   const writeAt=writing?.788+.21*seq(age,0,1.1):after?.998:.77*((time*.047)%1)
+   const [x,y]=scribble(writeAt)
+   const sheetStart=paperPos.set(0,.34,.83)
+   letter.position.copy(sheetStart).lerp(end.set(.203,.85,1.03),lift)
+   letter.quaternion.copy(seatAngle)
+   offerAngle.setFromEuler(new T.Euler(-.07,-.24,.065))
+   letter.quaternion.slerp(offerAngle,lift)
+   letter.scale.y=1-.965*sin(PI*fold)
+   written.visible=fold<.5;mail.visible=!written.visible
+   // Right paw keeps the note by the corner while the other grips the light.
+   const right=paws[1].position,left=paws[0].position
+   right.set(.517,.095,.017).applyQuaternion(letter.quaternion).add(letter.position)
+   right.lerp(end.set(.55,.925,.929),fold)
+   const dispatch=magic?seq(flight,0,.37):0
+   right.lerp(end.set(-.12+.615*pull+.593*dispatch,1.105-.165*pull-.17*dispatch,1.025-.055*pull),bow)
+   right.lerp(end.set(.619,.846+.03*sin(time*3),1.06),give)
+   const f=fold
+   if(f>0){
+     letter.position.lerp(end.copy(right).add(direction.set(.186-.801*give,-.284+.24*give,.023-.055*give)),f)
+     offerAngle.setFromEuler(new T.Euler(-.11+give*.04,-.175+.12*give,-.19+.31*give+.074*bow))
+     letter.quaternion.slerp(offerAngle,f)
+     letter.scale.x=letter.scale.z=1+.198*give
+     letter.scale.y*=letter.scale.x
+   }
+   nib.set((x-288)/500,(192-y)/500,.03).applyQuaternion(seatAngle).add(sheetStart)
+   pencil.position.copy(nib).lerp(end.set(-.708,1.16,-.12),sign)
+   pencil.position.y+=.44*sin(PI*sign)
+   pencilAxis.set(-.56+.042*sin(time*13),.86,-.161).lerp(end.set(-.236,.93,-.087),sign).normalize()
+   pencil.quaternion.setFromUnitVectors(top,pencilAxis)
+   left.copy(pencil.position).addScaledVector(pencilAxis,.413)
+   left.lerp(end.set(-.58,.814,.536),seq(t,2.47,.65))
+   left.lerp(end.set(-.437,.866,.963),sin(fold*PI))
+   left.lerp(end.set(-1.015-.087*pull,1.15+.08*pull,.724),bow)
+   left.lerp(end.set(-.601,.744,1.031),give)
+   for(let i=0;i<2;i++){
+     const s=i?1:-1,arm=arms[i],paw=paws[i].position
+     start.set(s*.461,.963,.037)
+     arm.position.lerpVectors(start,paw,.5)
+     direction.subVectors(paw,start)
+     arm.scale.y=direction.length()*.5+.11
+     arm.quaternion.setFromUnitVectors(top,direction.normalize())
+   }
+   flash.visible=fold>0&&fold<1
+   if(flash.visible)flash.children.forEach((o,i)=>{
+     const a=i*tau/8,r=.37+.47*fold
+     o.position.set(.21+r*cos(a),.85+.67*r*sin(a),1.43)
+     o.rotation.z=fold*PI;o.scale.setScalar(sin(PI*fold))
+   })
+   glow.material.opacity=give*(.23+.12*sin(time*4))
+   rimLight.position.copy(root.position);rimLight.position.z+=1.84;rimLight.position.y+=2.18
+   rimLight.intensity=writing?2.15:magic||party?2.36:after?.45:.73
+ }
+ root.traverse(o=>{if(o.isMesh&&!o.material.transparent&&!o.material.isMeshBasicMaterial){o.castShadow=true;o.receiveShadow=true}})
+ return {root,tick,letter,position,pawPos}
+}
+const teddy=makePostBear()
+function letterShot(){
+ const turn=seq(age,.56,2.65)
+ return shot(.51,2.19+.125*turn,-4.23,3.67,3.93,.52-.326*turn,.063)
+}
+function advanceLetter(dt){
+ cueList(dt,[[.16,'draw'],[.72,'draw'],[1.97,'click'],[2.65,'zip','「封好了，谁也不许偷看。」'],[3.17,'plop']])
+ if(age>=4.34)change('spark')
+}
+function partyShot(){
+ const show=seq(age,1.6,1.78)
+ return shot(.43+show*.99,1.32+.1*show,.49,8.86-2.02*show,6.68-1.88*show,.319-.098*show,-.057+.11*show)
 }
 
 </script><script>
@@ -5171,7 +5782,7 @@ function createStarlight(){
  const shine=halo(medallion,0,0,.016,1.4,0xffbc42,.7)
  const bookPoint=physicsCover.localToWorld(V(0,.5-694/1096,.009))
  const bookRot=physicsCover.getWorldQuaternion(new T.Quaternion())
- const starHome=V(3.39,2.22,.87)
+ const grip=V(),starHome=V()
  const flare=halo(glow,0,0,0,1,0xffc456,.95)
  const sparkle=halo(glow,0,0,0,1,0xfffbe3,.9)
  const torch=add(scene,new T.PointLight(0xffba42,0,4.75),0,1,0)
@@ -5231,7 +5842,7 @@ function createStarlight(){
  }
  function launch(){
    if(!api.ready||api.flight>=0)return
-   start.copy(starHome).add(V(1.04*api.power,-.28*api.power,0))
+   start.copy(teddy.pawPos(1))
    api.ready=false;api.grab=null;api.automatic=false;api.flight=0
    clearPins();panel('','')
    music.play('comet')
@@ -5268,7 +5879,7 @@ function createStarlight(){
  let chime=0
  api.init=()=>{
    api.ready=false;api.flight=-1;api.automatic=false;api.grab=null;api.power=0;chime=0
-   panel('07　/　点烛仪式','「借你一颗星星，去点蜡烛吧！」')
+   panel('小熊','「还差一点光……物理书，借颗星星！」')
  }
  api.step=dt=>{
    if(api.flight>=0){
@@ -5279,7 +5890,7 @@ function createStarlight(){
    if(at(1.13,dt))music.play('stardust')
    if(age>=3.36&&!api.ready){
      api.ready=true
-     panel('07　/　点烛仪式','把星光送到烛芯','向右拉星星，松手让它飞。轻点星星也可以。','按住，松手点亮')
+     panel('小熊','「我来点火，你帮我拉一把星星！」')
      const node=pin('拉住星星，松手点亮蜡烛','',()=>medallion.position,()=>{if(api.ready)api.automatic=true})
      node.className='starpin'
      bind(node)
@@ -5290,9 +5901,7 @@ function createStarlight(){
    if(api.power>.33&&chime===0||api.power>.89&&chime===1){chime++;music.play('twinkle')}
    if(api.power===0)chime=0
    if(api.power>=1&&api.automatic){launch();return}
-   const label=api.power>=.51?'松手点亮 ✦':'按住，松手点亮'
-   if(action.textContent!==label)action.textContent=label
-   progress(api.power)
+   if(api.power>=.51&&!api.automatic)$('caption').textContent='「三、二、一……松手！」'
  }
  api.shot=()=>{
    const pan=seq(age,1.61,1.77)
@@ -5300,18 +5909,18 @@ function createStarlight(){
    const rise=clamp(api.flight/duration)
    const sway=sin(PI*rise)
    const follow=seq(rise,0,1)
-   const wide=shot(1.79*(1-follow),1.94+.63*follow+1.35*sway,.46-.22*follow,
-     7.72-3.48*follow,5.98-1.83*follow,.209-.088*sway-.014*follow,.018-.24*sway)
+   const wide=shot(1.79*(1-follow),1.29+1.28*follow+1.48*sway,.46-.22*follow,
+     7.75-3.51*follow,5.28-1.13*follow,.212-.088*sway-.014*follow,.018-.24*sway)
    return first.map((pt,i)=>pt.lerp(wide[i],pan))
  }
  api.tick=()=>{
    const on=mode==='spark',end=mode==='midnight'
    const t=on?age:end?10:0
-   const rise=seq(t,1.14,1.93),send=on?api.flight:end?duration+age:-1
+   const rise=seq(t,1.14,2.02),send=on?api.flight:end?duration+age:-1
    const flight=Math.max(0,send/duration)
-   const appear=seq(t,.61,.86),stretch=seq(t,1.7,1.34)
+   const appear=seq(t,.61,.86),stretch=seq(t,2.18,.98)
    const tension=api.power*(1-seq(send,0,.22))
-   const fade=1-seq(send,.03,.66)
+   const fade=1-seq(send,.03,.36)
    const burst=end?sin(PI*clamp(age/.93)):0
    const orbit=on||end&&age<1.46
    root.visible=orbit||api.flight<0
@@ -5326,17 +5935,18 @@ function createStarlight(){
    if(!orbit)return
    dots=0
    endPoint()
+   grip.copy(teddy.pawPos(0));starHome.copy(teddy.pawPos(1))
    const point=medallion.position
    if(send<0){
      point.lerp(starHome,rise)
-     point.y+=1.3*sin(PI*rise)-.28*tension
-     point.x+=1.04*tension
+     point.y+=1.21*sin(PI*rise)
+     point.x+=.94*sin(PI*rise)
    }else path(flight,point)
    medallion.quaternion.slerp(rest,rise)
    medallion.rotateZ(tau*rise+flight*tau+sin(time*3)*.072*appear)
-   medallion.scale.setScalar(1+.27*tension-.49*seq(send,.13,.42)-.41*seq(send,1.54,.4))
+   medallion.scale.setScalar(1-.19*rise+.21*tension-.28*seq(send,.13,.42)-.37*seq(send,1.54,.4))
    torch.position.copy(point);torch.position.z+=.25;torch.position.y+=.7*(1-rise)
-   torch.intensity=((.19+.78*rise)+1.88*tension+2.31*sin(flight*PI))*appear*(1-seq(send,duration,.42))
+   torch.intensity=((.19+.47*rise)+.57*tension+2.31*sin(flight*PI))*appear*(1-seq(send,duration,.42))
    flare.position.copy(point);sparkle.position.copy(point)
    flare.scale.setScalar(1.34+tension+burst*2.36)
    sparkle.scale.setScalar(.55+.58*tension+burst*.92)
@@ -5346,7 +5956,7 @@ function createStarlight(){
    const link=seq(stretch,.67,.33)*(1-seq(send,0,.19))
    const arc=(f,v)=>{
      const k=2*f-1
-     return v.set(2.55+(.74+.32*tension)*k*k-.083*cos(PI*k),2.42+1.31*k*(1-.13*tension),.868)
+     return v.set(grip.x+(.459+.08*tension)*k*k-.047*cos(PI*k),grip.y+.925*k*(1-.115*tension),grip.z+.16*k*k)
    }
    const curvePt=(f,v)=>{
      arc(f,v)
@@ -5356,11 +5966,11 @@ function createStarlight(){
    bow(a,weight,curvePt)
    core(a,f=>weight(f)*.42,(f,v)=>{curvePt(f,v);v.z+=.009})
    crescent(.93*a,f=>.012+.011*sin(PI*f),(f,v)=>{curvePt(f,v);v.x-=.19*sin(PI*f)})
-   archMid.material.opacity=.49*a
+   archMid.position.copy(grip);archMid.material.opacity=.46*a
    thread(.91*a,()=>.011,(f,v)=>{
      if(f!==.5)curvePt(f,v)
      else if(send<0)v.copy(point)
-     else v.set(starHome.x+1.04*tension,starHome.y-.28*tension,starHome.z)
+     else v.copy(starHome)
    })
    pearls.forEach((o,i)=>{
      curvePt(i,o.position);o.material.opacity=.93*a
@@ -5368,11 +5978,11 @@ function createStarlight(){
    })
    for(let i=1;i<18;i++){
      curvePt(i/18,curve)
-     speck(curve.x-.19*sin(PI*i/18),curve.y,.88,a*(i%3?.027:.075),0xfff4b0,time*.72)
+     speck(curve.x-.19*sin(PI*i/18),curve.y,curve.z+.018,a*(i%3?.027:.075),0xfff4b0,time*.72)
    }
-   const front=V(2.06-.1*tension,2.61+.24*tension,.88)
+   const front=V(grip.x-.49,grip.y+.234+.116*tension,grip.z+.029)
    strand(.96*link,f=>.022+.015*f,(f,v)=>v.lerpVectors(point,front,f))
-   head(link,f=>f===.5?.086:.012,(f,v)=>v.set(front.x+.18*Math.abs(2*f-1)+.051*(1-2*f),front.y+.132*(1-2*f)-.071*Math.abs(2*f-1),.89))
+   head(link,f=>f===.5?.086:.012,(f,v)=>v.set(front.x+.18*Math.abs(2*f-1)+.051*(1-2*f),front.y+.132*(1-2*f)-.071*Math.abs(2*f-1),front.z))
    for(let i=0;i<34;i++){
      const f=(i/34+time*.21)%1, angle=f*tau+i*2.41
      const r=(.23+.65*f)*(1-tension*.44)
@@ -5399,32 +6009,24 @@ function createStarlight(){
    dust.count=dots;dust.instanceMatrix.needsUpdate=dust.instanceColor.needsUpdate=true
  }
  window.addEventListener('blur',cancel)
- api.bind=bind
+ api.trigger=()=>{if(api.ready)api.automatic=true}
  return api
 }
 const starCue=createStarlight()
 
 </script><script>
-const canvas=$('stage'),action=$('action'),secondary=$('secondary')
+const canvas=$('stage')
 let aspect,mode='start',time=0,age=0,score=0,light=.95,flame=0,wake=0
 let yaw=0,pitch=0,zoom=1, currentTarget=V(),startEye,startTarget
 let held=false,hold=0,lastSound=-1
 let mix=0,icing=0,creamAmount=0,berries=0,wax=0,transform=0
 const pins=[],cooking=[0,0,0],calls=[false,false,false]
-const blueprint=createBlueprint($('blueprint'),({round,count,total,closed,closing},event)=>{
- const number=closed&&count===total-1?1:count+1
- const closeLoop=closed&&number===1&&count>0
- action.disabled=closing
- $('kicker').textContent=['奶油顶','蛋糕胚','生日蜡烛'][round]+'　'+(round+1)+' / 3'
- $('caption').textContent=closing?['奶油铺好啦！','再加一层草莓夹心！','图纸完成，开工啦！'][round]:
-   closeLoop?'回到 1，连成一圈':count?'接着描到 '+number+' 号点':'从 1 号点开始'
- $('hint').textContent=closing?'':event==='miss'?'找找亮起来的 '+number+' 号点，前面画的都还在。':'按顺序点数字，或按住沿虚线描。松手也能接着画。'
- action.textContent=closing?'上色中…':'帮我连一点'
- if(event==='complete')music.note(round+1)
+const blueprint=createBlueprint($('blueprint'),({round},event)=>{
+ if(event==='new')panel('自动铅笔',['「你连星点，我来把奶油顶画圆。」','「下面再垫一层松软的蛋糕胚。」','「这里画一道波浪，让草莓酱流下来！」','「正中间，给蜡烛留个位置。」'][round])
+ if(event==='complete'){music.note(round);if(round===3)panel('长尾夹','「图纸画好啦，交给我俩！」')}
  if(event==='dot')music.play('dot')
-},()=>{keepSketch();blueprint.stop();change('dish')})
-let sound=false,muted=false,toastTimer
-
+},()=>{keepSketch();blueprint.stop();change('plan')})
+let sound=false,muted=false
 const magic=createMagic($('magic'),()=>music.play('firework'))
 let displayLimit=1.6,slowFrames=0
 function resize(){
@@ -5437,8 +6039,8 @@ onresize=resize;resize()
 
 function home(){
  const mobile=aspect<1
- const center=V(0,.34,mobile?.62:.57)
- let angle=mobile?.863:.56,distance=Math.max(9.35,(mobile?12.1:14.15)/aspect)/.612
+ const center=V(0,.76,mobile?.62:.45)
+ let angle=mobile?.863:.56,distance=Math.max(9.92,(mobile?12.1:14.33)/aspect)/.612
  const side=mobile?-.059:-.1
  return [V(cos(angle)*sin(side),sin(angle),cos(angle)*cos(side)).multiplyScalar(distance).add(center),center]
 }
@@ -5452,6 +6054,7 @@ function framing(){
  case 'wake':return montage()
  case 'paper':return paperShot()
  case 'unzip':return unzipShot()
+ case 'plan':return planShot()
  case 'dish':return dishShot()
  case 'trace':{
    const d=Math.max(7.82/aspect,7.44)
@@ -5459,6 +6062,7 @@ function framing(){
  }
  case 'kitchen':{
    const focus=seq(Math.max(...cooking),.05,.26)
+   if(aspect<.94)return shot(.26-.18*focus,1.39,.32,9.15-.86*focus,7.94-1.22*focus,.515+.11*focus,.053+.061*focus)
    return shot(.49-.37*focus,1.49,.33,12.96-2.72*focus,7.94-1.21*focus,.43+.107*focus,.036+.084*focus)
  }
  case 'mix':return shot(0,.76,.8,5.51,6.75,.933,-.088)
@@ -5467,10 +6071,11 @@ function framing(){
   case 'frost':return shot(.21,1.43,.71,5.21,6.01,.631,.074)
  case 'fruit':return shot(.64,1.3,.6,7.29,6.87,.753,-.07)
  case 'ready':return courierShot()
+ case 'letter':return letterShot()
  case 'spark':return starCue.shot()
  case 'midnight':return shot(.2,1.17,.31,9.95,5.6,.297,.13)
  case 'wish':return shot(0,1.12,.21,4.52,4.78,.27,-.06)
- case 'party':return shot(0,aspect<1?1.28:1.74,.65,8.58,6.4,.317,-.043)
+ case 'party':return partyShot()
   default:return home()
  }
 }
@@ -5490,18 +6095,14 @@ function aim(dt){
 }
 function pin(label,icon,get,fn){
  let node=document.createElement('button');node.className='pin';node.textContent=icon
- node.ariaLabel=node.title=label;node.onclick=fn
+ node.ariaLabel=label;node.onclick=fn
  $('targets').append(node);pins.push({node,get});return node
 }
 function clearPins(){pins.length=0;$('targets').replaceChildren()}
-function toast(str,ms=2400){
- clearTimeout(toastTimer);$('toast').textContent=str;$('toast').hidden=false
- toastTimer=setTimeout(()=>$('toast').hidden=true,ms)
-}
-function panel(kicker,title,hint,ok,other){
- $('kicker').textContent=kicker||'';$('caption').textContent=title||'';$('hint').textContent=hint||''
- action.hidden=!ok;action.textContent=ok||'';secondary.hidden=!other;secondary.textContent=other||''
- action.disabled=false;action.style.setProperty('--progress',0)
+function panel(speaker,words){
+ const line=$('caption')
+ line.textContent=words||''
+ line.dataset.speaker=speaker
 }
 function setAudio(on){
  sound=on;music.enable(on);$('audio').classList.toggle('enabled',on)
@@ -5510,117 +6111,90 @@ function setAudio(on){
 $('audio').onclick=()=>{muted=sound;setAudio(!sound)}
 function collect(n){
  if(score>=n)return
- score=n;$('tokens').children[score-1].className='won'
+ score=n
  music.play('win')
 }
 function resetView(){yaw=pitch=0;zoom=1}
-$('reset').onclick=()=>{startEye=camera.position.clone();startTarget=currentTarget.clone();age=0;resetView()}
+$('reset').onclick=()=>{resetView();$('reset').hidden=true}
 
 function change(next){
  startEye=camera.position.clone();startTarget=currentTarget.clone();resetView()
- held=false;clearPins();mode=next;age=0;clearTimeout(toastTimer);$('toast').hidden=true
- document.body.classList.toggle('play',mode!=='start'&&mode!=='party')
+ held=false;clearPins();mode=next;age=0
  document.body.dataset.scene=mode
- $('reset').hidden=!canRoam()
- $('thermo').hidden=true
- $('tokens').hidden=mode==='start'||mode==='party'||mode==='wake'||mode==='paper'
- action.style.setProperty('--progress',0)
+ $('reset').hidden=true
  switch(mode){
- case 'start':panel('MIDNIGHT ON MY DESK','桌角的零点计划','','关灯睡觉　☾');break
- case 'wake':
-   wake=0;panel('咔哒……','「等等，先别睡！」','','','跳过变身')
-   break
- case 'paper':
-   panel('长尾夹双胞胎','「左边夹好，右边跟上！」')
-   break
+ case 'start':panel('台灯','「嘘，能帮我把灯关了吗？」');setupCord();break
+ case 'wake':wake=0;panel('订书机','「咔哒……等等，先别睡！」');break
+ case 'paper':panel('长尾夹','「左边夹好，右边跟上！」');break
  case 'unzip':panel('帆布笔袋','「谁在里面敲门？」');break
- case 'dish':panel('荧光笔搭档','「饭盒在这儿，来搭把手！」');break
- case 'trace':
-   panel('奶油顶　1 / 3','从 1 号点开始','按顺序点数字，或按住沿虚线描。松手也能接着画。','帮我连一点')
-   action.disabled=true
-   break
+ case 'trace':panel('自动铅笔','「我把点点都标好啦！」');break
+ case 'plan':panel('长尾夹','「一人扶一边，把图纸立起来！」');break
+ case 'dish':panel('荧光笔','「借一下你的午餐盒！」');break
  case 'kitchen':
-   collect(1);panel('01　/　文具小厨房','先喊谁来帮忙？','点标签派工。可以等它做完，也可以一起上。')
-   ;[['磕鸡蛋',V(-2.65,2.45,.89)],['运面粉',V(3.08,1.88,1.82)],['吊黄油',V(.65,2.51,-1.32)]].forEach(([label,where],i)=>{
-     let el=pin(label,label,()=>where,()=>order(i))
-     el.classList.add('order')
+   collect(1);panel('订书机','「鸡蛋、面粉、黄油……你先点谁？」')
+   ;[['鸡蛋',V(-2.06,.91,1.8)],['面粉',V(2.1,1.21,1.88)],['黄油',V(.77,3.13,-1.72)]].forEach(([name,where],i)=>{
+     const el=pin(name,'',()=>where,()=>order(i));el.classList.add('order')
    })
    break
- case 'mix':panel('02　/　铅笔打蛋器','把面糊搅匀','绕着碗画圈，或者按住下面的按钮。','按住搅拌');break
- case 'bake':
-   panel('03　/　台灯烤箱','拉亮台灯','向下拉金色灯绳，或点按钮调亮三次。','拉一下灯绳')
-   setupOven();action.disabled=true;music.play('motor');break
- case 'unmold':panel('折叠饭盒','「烤好啦，咱们把碗边收起来。」');music.play('gear');break
- case 'frost':
-   collect(2);panel('04　/　自动裱花笔','给蛋糕淋上草莓酱','按住蛋糕或按钮，铅笔会沿着边缘挤出七朵奶油花。','按住裱花')
-   break
- case 'fruit':
-   panel('05　/　草莓转台','「我夹草莓，你转盘子！」','拖动蛋糕，把下一个空位转到圆规下方。','转一格　↶')
-   action.disabled=true;music.play('zip');break
- case 'ready':
-   collect(3);panel('06　/　卷笔刀小车','「留个位置，我带蜡烛来了！」');break
+ case 'mix':panel('铅笔','「握住我，一起把面糊搅匀吧！」');break
+ case 'bake':panel('台灯','「拉拉我的小红球，给面糊暖暖身！」');setupCord();music.play('motor');break
+ case 'unmold':panel('饭盒','「好香呀！我把盒边收起来啦。」');music.play('gear');break
+ case 'frost':collect(2);panel('自动铅笔','「按住蛋糕别松手，我来挤奶油！」');break
+ case 'fruit':panel('圆规','「我夹草莓，你来转盘子！」');music.play('zip');break
+ case 'ready':collect(3);panel('卷笔刀','「留个位置，我带蜡烛来了！」');break
+ case 'letter':panel('小熊','「等我一下，还有最后几个字……」');break
  case 'spark':starCue.init();break
  case 'midnight':
-   music.play('kindle');numbers.map=after;$('hour').textContent='00:00';music.play('clock')
-   panel('00:00','小星星，刚好赶上零点。');break
- case 'wish':
-   panel('MAKE A WISH','许一个愿望吧','想好了，就长按烛火，轻轻吹灭它。','按住吹蜡烛')
-   break
+   music.play('kindle');numbers.map=after;music.play('clock')
+   panel('小熊','「呼，刚好赶上零点。」');break
+ case 'wish':panel('台灯','「许个愿吧，按住烛光，轻轻吹……」');break
  case 'party':
    music.play('blow');music.celebrate(true);magic.fireworks()
-   panel('HAPPY BIRTHDAY',gift.name==='今天的寿星'?'祝你生日快乐！':gift.name+'，生日快乐！','今晚，整张书桌都为你亮了起来。','拆开来信','再做一次')
+   panel('大家',gift.name==='今天的寿星'?'「祝你生日快乐！」':'「'+gift.name+'，生日快乐！」')
    break
  }
 }
 function order(i){
- if(calls[i]||mode!=='kitchen'||age<2.1)return
+ if(i<0||calls[i]||mode!=='kitchen'||age<2.1)return
  calls[i]=true;music.play(['click','draw','lamp'][i])
- const node=pins[i].node;node.classList.add('used');node.disabled=true;node.textContent='✓'
+ const node=pins[i].node;node.classList.add('used');node.disabled=true;node.hidden=true
  $('caption').textContent=['「轻一点，先抱稳再磕。」','「给面粉车让条路！」','「长尾夹，放钩！」'][i]
- if(calls.every(Boolean)){$('caption').textContent='「小心，别把蛋壳也倒进去！」';$('hint').textContent=''}
+ if(calls.every(Boolean))panel('订书机','「小心，别把蛋壳也倒进去！」')
 }
 function nextStep(){
  switch(mode){
  case 'start':if(!muted)setAudio(true);music.play('lamp');change('wake');break
- case 'wake':if(wake>=crewEnd)change('paper');break
  case 'trace':blueprint.assist();break
  case 'bake':pullCord();break
  case 'fruit':rotatePlate();break
+ case 'spark':starCue.trigger();break
  case 'party':
+   if(age<1.32||$('letter').open)return
    magic.stop();$('dear').textContent='给'+gift.name+'：';$('words').textContent=gift.letter;$('signed').textContent='—— '+gift.from
    $('letter').showModal();music.play('click');break
  }
 }
-let pressedMode
-action.onclick=e=>{if(!e.detail||pressedMode===mode)nextStep()}
-secondary.onclick=()=>{
- if(mode==='wake'){
-   if(wake>=crewEnd)change('wake')
-   else{finishMontage();resetView();age=1.55}
- }
- if(mode==='party'){
-   const url=new URL(location.href)
-   if(url.searchParams.has('from')){url.searchParams.delete('from');location.replace(url.href)}
-   else location.reload()
- }
+$('replay').onclick=()=>{
+ const url=new URL(location.href);url.searchParams.delete('from')
+ if(url.href===location.href)location.reload()
+ else location.replace(url.href)
 }
 $('letter').onclose=()=>{if(mode==='party')magic.fireworks()}
-function progress(q){action.style.setProperty('--progress',q)}
 function stir(amount){
- mix=clamp(mix+amount);progress(mix)
+ mix=clamp(mix+amount)
  if(time-lastSound>.5){music.play('draw');lastSound=time}
  if(mix===1)change('bake')
 }
 const ray=new T.Raycaster()
-const canRoam=()=>['start','party'].includes(mode)||(mode==='wake'&&wake>=crewEnd)
+const canRoam=()=>mode==='start'||mode==='party'
 function hit(x,y){
  ray.setFromCamera(new T.Vector2(2*x/innerWidth-1,1-2*y/innerHeight),camera)
  const touches=p=>ray.intersectObject(p,true).length>0
- if(mode==='start'&&touches(lamp))return nextStep
- if(mode==='wake'&&(touches(homework)||touches(doodleSheet)||touches(pen)||pageCrew.some(touches)))return nextStep
- if(mode==='fruit'&&touches(cake))return nextStep
- if(mode==='kitchen')return [stapler,forklift,derrick].map((p,i)=>(touches(p)||(!i&&touches(eggCrew)))?()=>order(i):null).find(Boolean)
- if(mode==='party'&&(touches(parcel)||touches(cake)))return nextStep
+ if(mode==='start')return nextStep
+ if(mode==='fruit'&&(touches(cake)||touches(bowl)||touches(fruitCrew)))return nextStep
+ if(mode==='kitchen')return [stapler,forklift,derrick].map((p,i)=>(touches(p)||(!i&&(touches(eggCrew)||touches(eraser))))?()=>order(i):null).find(Boolean)
+ if(mode==='spark'&&touches(teddy.root))return nextStep
+ if(mode==='party'&&touches(teddy.root))return nextStep
 }
 const pointers=new Map()
 let pointerStart=null,pinch=0,rotated=false
@@ -5634,34 +6208,38 @@ canvas.onpointerdown=e=>{
  canvas.setPointerCapture(e.pointerId)
  let {clientX:x,clientY:y}=e;pointers.set(e.pointerId,{x,y})
  if(pointers.size===2){pinch=gap();rotated=true;return}
- pointerStart={x,y,cake:mode==='fruit'&&!!hit(x,y)};rotated=false
- if(mode==='wish'||mode==='frost')held=true
+ pointerStart={x,y,mode,cake:mode==='fruit'&&!!hit(x,y)};rotated=false
+ if(['wish','frost','mix'].includes(mode))held=true
 }
 canvas.onpointermove=e=>{
  const {clientX:x,clientY:y}=e,prev=pointers.get(e.pointerId)
- if(!prev)return
+ if(!prev||!pointerStart||pointerStart.mode!==mode)return
  pointers.set(e.pointerId,{x,y})
  if(pointers.size===2&&canRoam()){zoom=clamp(zoom*pinch/Math.max(gap(),1),.48,1.14);pinch=gap();return}
  if(mode==='fruit'&&pointerStart?.cake)rotatePlate(Math.hypot(x-prev.x,y-prev.y)/Math.min(157,.29*innerWidth))
  if(mode==='mix')stir(Math.abs(Math.atan2(sin(bearing(x,y)-bearing(prev.x,prev.y)),cos(bearing(x,y)-bearing(prev.x,prev.y))))/12.45)
  if(Math.hypot(x-pointerStart.x,y-pointerStart.y)>6)rotated=true
  if(canRoam()&&rotated){
+ $('reset').hidden=false
  yaw=clamp(yaw-(x-prev.x)*.005,-.69,.69)
  pitch=clamp(pitch+(y-prev.y)*.003,-.117,.56)
  }
 }
 canvas.onpointerup=e=>{
  pointers.delete(e.pointerId);held=false
- if(!rotated&&pointerStart)hit(e.clientX,e.clientY)?.()
+ if(!rotated&&pointerStart?.mode===mode)hit(e.clientX,e.clientY)?.()
 }
 canvas.onpointercancel=e=>{pointers.delete(e.pointerId);held=false}
-canvas.onwheel=e=>{if(canRoam())zoom=clamp(zoom*Math.exp(e.deltaY*.001),.48,1.14)}
-action.onpointerdown=e=>{pressedMode=mode;action.setPointerCapture(e.pointerId);held=true}
-action.onlostpointercapture=action.onpointerup=action.onpointercancel=()=>held=false
-action.onkeydown=e=>{if(e.key===' '||e.key==='Enter')held=true}
-action.onkeyup=onblur=()=>held=false
-starCue.bind(action)
-
+canvas.onwheel=e=>{if(canRoam()){$('reset').hidden=false;zoom=clamp(zoom*Math.exp(e.deltaY*.001),.48,1.14)}}
+window.addEventListener('keydown',e=>{
+ if(e.repeat||e.target.closest('button,dialog')||!['Enter',' '].includes(e.key))return
+ e.preventDefault()
+ if(['mix','frost','wish'].includes(mode))held=true
+ else if(mode==='kitchen')order(calls.indexOf(false))
+ else nextStep()
+})
+window.addEventListener('keyup',e=>{if(['Enter',' '].includes(e.key))held=false})
+window.addEventListener('blur',()=>{held=false;pointers.clear();pointerStart=null})
 canvas.addEventListener('webglcontextlost',e=>{
  e.preventDefault()
  $('loading').textContent='显卡连接中断，正在恢复画面…'
@@ -5673,11 +6251,18 @@ function loop(now){
  if(renderer.getContext().isContextLost()){last=now;requestAnimationFrame(loop);return}
  const dt=clamp((now-last)*.001,0,.14);last=now;time+=dt;age+=dt
  if(mode==='wake'&&wake<crewEnd)advanceMontage(dt)
+ if(mode==='wake'&&age>=crewEnd+1.28)change('paper')
  if(mode==='paper')advancePaper(dt)
  if(mode==='unzip')advanceUnzip(dt)
+ if(mode==='plan')advancePlan(dt)
  if(mode==='dish')advanceDish(dt)
  if(mode==='trace'&&age>=1&&age-dt<1){blueprint.start()}
- if(mode==='kitchen')advanceOrders(dt)
+ if(mode==='kitchen'){
+   advanceOrders(dt)
+   if(!calls.every(Boolean)&&age>3&&Math.floor((age-dt)/7)<Math.floor(age/7)){
+     panel('文具',['「鸡蛋在小车上，谁来碰我一下？」','「面粉还在等，点点袋子吧！」','「轮到我啦，碰一下上面的长尾夹！」'][calls.indexOf(false)])
+   }
+ }
  if(mode==='mix'&&held)stir(dt*.347)
  if(mode==='bake')advanceOven(dt)
  if(mode==='unmold'){
@@ -5690,18 +6275,22 @@ function loop(now){
      const n=Math.floor(creamAmount*7)
      creamAmount=clamp(creamAmount+dt*.268)
      if(Math.floor(creamAmount*7)>n)music.note(n%4)
-     $('caption').textContent='奶油花开了 '+Math.floor(creamAmount*7)+' / 7 朵'
+     if(n===0)panel('铅笔','「看，第一朵奶油花开了！」')
    }
-   progress(.25*icing+.75*creamAmount)
    if(creamAmount===1)change('fruit')
  }
  if(mode==='fruit')advanceFruit(dt)
  if(mode==='ready')advanceCourier(dt)
+ else if(mode==='letter')advanceLetter(dt)
  else if(mode==='spark')starCue.step(dt)
  if(mode==='midnight'&&age>=2.65)change('wish')
  if(mode==='wish'){
-   hold=clamp(hold+(held?dt*.72:-dt*1.45));progress(hold)
+   hold=clamp(hold+(held?dt*.72:-dt*1.45))
    if(hold>=1)change('party')
+ }
+ if(mode==='party'&&at(2.88,dt)){
+   panel('小熊','「喏，写给你的。拆开看看吧！」')
+   pin('拆开小熊手里的信','',teddy.position,nextStep).classList.add('post')
  }
  const targetLight=mode==='start'?.98:mode==='wake'?seq(wake,.51,.75)*.82:mode==='bake'?.35+.38*ovenPower:mode==='spark'?.56-.39*seq(age,1.25,2):mode==='wish'?.112:mode==='midnight'?.43:.92
  light+=(targetLight-light)*(1-Math.exp(-dt*8.5))
@@ -5720,14 +6309,16 @@ function loop(now){
 }
 // Shared checkpoint for an interrupted player.
 const checkpoint=new URL(location.href).searchParams.get('from')
-if(['bake','fruit','spark'].includes(checkpoint)){
+if(['trace','dish','kitchen','bake','fruit','letter','spark'].includes(checkpoint)){
  wake=crewEnd
- cooking.fill(1);calls.fill(true);mix=1;collect(1)
- pen.position.set(-3.14,.93,-1.06)
- if(checkpoint==='fruit'||checkpoint==='spark'){
+ pen.position.set(-4.32,.93,-.83)
+ if(!['trace','dish','kitchen'].includes(checkpoint)){
+   cooking.fill(1);calls.fill(true);mix=1;collect(1)
+ }
+ if(['fruit','letter','spark'].includes(checkpoint)){
    setting=3;temperature=180;icing=creamAmount=1;collect(2)
  }
- if(checkpoint==='spark'){berries=slots=angleTurn=7;collect(3)}
+ if(checkpoint==='spark'||checkpoint==='letter'){berries=slots=angleTurn=7;collect(3)}
  change(checkpoint)
  window.addEventListener('pointerdown',e=>{if(!e.target.closest('#audio')&&!muted)setAudio(true)},{once:true})
 }else change('start')
