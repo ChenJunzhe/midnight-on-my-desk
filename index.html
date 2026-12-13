@@ -1901,14 +1901,15 @@ function createBlueprint(canvas, onProgress, onFinish) {
 </script><script>
 // Launch from the world-space pencil tips. The destinations stay in the sky
 // while the camera moves between the cake and the letter.
-function createMagic(canvas, onBang, pencilTip) {
+function createMagic(canvas, onBang, team) {
   const ctx = canvas.getContext('2d');
   const { PI, min, max, sin, cos, hypot, random } = Math, turn = PI*2;
   const limit = x => min(1, max(0, x));
   const colors = ['#ffac38', '#ff557b', '#49e4f9', '#ff97c7', '#9b8dfb', '#fff4be','#50ffd1'];
   const [gold, rose, ice, pink, violet, cream, mint] = [0, 1, 2, 3, 4, 5, 6];
   const leadColors = [rose,gold,mint,ice,violet,pink];
-  let w, h, shade, running = false, start, next, index, shells = [];
+  const order=[0,2,5,1,4,3], intervals=[1.09,.43,1.57];
+  let w, h, shade, running = false, next, index, shells = [];
 
   // Small premade glows keep bursts cheap enough for phone screens.
   const lights = colors.map(color => {
@@ -2025,20 +2026,45 @@ function createMagic(canvas, onBang, pencilTip) {
     }
     // Alternate which inner pencil draws the picture. The outer pairs
     // contribute small bursts, so each of the six pencils gets its turn.
-    const lead=[0,2,5,1,4,3][index%6], color=leadColors[lead];
-    pencilTip(lead,true);
+    const lead=order[index%6], color=leadColors[lead];
+    team.pencils[lead].launched=t;
     shells.push({t, x, y, radius, main, sparks, lead, color, bang:false, flight:main ? .78 : .52});
-    next = t + [1.09,.43,1.57][phase];
+    next += intervals[phase];
     index++;
+  }
+
+  // Reserve two beats ahead. A short pair of bursts overlaps, so the second
+  // pencil must already be taking a breath when the first one pops.
+  function prepare(t){
+    if(!running)return;
+    if(t>=next)launch(next);
+    team.pencils[order[index%6]].due=next;
+    team.pencils[order[(index+1)%6]].due=next+intervals[index%3];
   }
 
   function renderShell(shell, time) {
     const {x,y,flight,radius,main,sparks,lead,color} = shell;
     const age = time-shell.t-flight;
     if(age<0) {
-      const tip=pencilTip(lead,false);
+      const tip=team.source(lead);
       const originX=w*tip.x, originY=h*tip.y;
       const size=max(5,min(11,.093*radius));
+      // The leading glint lifts out of the flat end. Shorter, matching
+      // sparks fan out above it and fade before the main shape appears.
+      const pulse=1+age/flight;
+      if(pulse<.76){
+        const spread=min(w,h)*.17;
+        for(let j=0;j<19;j++){
+          const u=(pulse-(j%4)*.034)/.61;
+          if(u<0||u>=1)continue;
+          const dx=sin(j*2.41)*spread*.36*u;
+          const dy=spread*((1.15+.08*(j%7))*u-.68*u*u);
+          ctx.globalAlpha=(1-u*u)*.88;
+          const shade=j%4?color:cream;
+          light(originX+dx,originY-dy,size*(.66+.18*(j%3)),shade);
+          if(j%4===0)star(originX+dx,originY-dy,size*.47,u*4);
+        }
+      }
       for(let j=16;j>=0;j--) {
         const k=1+age/flight-.017*j;
         if(k<0)break;
@@ -2085,14 +2111,12 @@ function createMagic(canvas, onBang, pencilTip) {
       if(s.glint&&age>.44)star(px,py,s.size*.82,age*1.14+s.phase);
     }
   }
-  function animate(now) {
+  function animate(time) {
     if(!running)return;
-    const time=(now-start)/1000;
     ctx.clearRect(0,0,w,h);
     ctx.fillStyle=shade;
     ctx.fillRect(0,0,w,h*.45);
     ctx.globalCompositeOperation='lighter';
-    if(time>=next)launch(time);
     shells=shells.filter(s=>time-s.t<s.flight+2.36);
     for(const shell of shells)renderShell(shell,time);
     ctx.globalAlpha=1;
@@ -2110,8 +2134,6 @@ function createMagic(canvas, onBang, pencilTip) {
     shade.addColorStop(.5,'#070a2266');
     shade.addColorStop(1,'#070a2200');
     shells=[];
-    index=0;
-    next=.76;
   }
   function stop() {
     running=false;
@@ -2121,7 +2143,7 @@ function createMagic(canvas, onBang, pencilTip) {
     canvas.hidden=true;
     canvas.width=canvas.height=1;
   }
-  function fireworks() {
+  function fireworks(t) {
     stop();
     canvas.hidden=false;
     canvas.style.display='block';
@@ -2129,10 +2151,11 @@ function createMagic(canvas, onBang, pencilTip) {
     window.addEventListener('resize',resize);
     resize();
     running=true;
-    start=performance.now();
+    index=0;
+    next=t+1.84;
   }
   stop();
-  return {fireworks,stop,animate};
+  return {fireworks,stop,prepare,animate};
 }
 
 </script><script>
@@ -3765,7 +3788,10 @@ function createFruitCrew(cake,pouch){
     hand.lerpVectors(a,b,ease(u,.14,.86));
     hand.y+=(h-Math.max(a.y,b.y))*sin(PI*u)**1.23;
   }
+  let rotorTime=0,previousTime=0;
   function animate(t,u,steps){
+    rotorTime=u>0 ? rotorTime+Math.max(0,t-previousTime)*ease(u,.05,.23) : 0;
+    previousTime=t;
     u=clamp(u);steps=Math.max(0,Math.min(steps,7));
     const ready=suspend(u,t),n=Math.floor(steps), f=steps-n;
     const lift=ease(u,.125,.993);
@@ -3816,7 +3842,7 @@ function createFruitCrew(cake,pouch){
     eyes.visible=u>.28;
     eyes.scale.y=1-.94*Math.max(0,cos(2.76*t))**88;
     cover.rotation.x=2.78*ease(u,.17,.54);
-    hub.rotation.y=t*33;
+    hub.rotation.y=rotorTime*33;
     for(const {s,wing} of blades)wing.rotation.z=-s*PI/2*(1-ease(u,.055,.213));
     for(const {s,pivot,slide,tip,pad} of legs){
       pivot.rotation.z=s*hinge;
@@ -4227,7 +4253,7 @@ function onSheet(x,y){
 }
 function work(dt){
  const a=seq(wake,.9,1.93),b=seq(wake,9.49,1.86),c=seq(wake,.53,1.29)
- const walkBack=mode==='ready'?seq(age,.16,1.18):['letter','spark','midnight','wish','party','read'].includes(mode)?1:0
+ const walkBack=mode==='ready'?seq(age,.16,1.18):['tidy','letter','spark','midnight','wish','party','read'].includes(mode)?1:0
  const on=mode==='party'||mode==='wish'||mode==='midnight'||mode==='read'
  const beat=mode==='party'||mode==='read'?Math.abs(sin(time*5.1)):0
  const [e,f,u]=cooking
@@ -4243,7 +4269,7 @@ function work(dt){
  staplerShadow.scale.set(2.79-buddy*.44,2.72-buddy*1.23,1)
  const unzip=mode==='unzip'?seq(age,.51,.68):['start','wake','paper'].includes(mode)?0:1
  pouch.userData.tick(time,b,.18*b+.82*unzip)
- const delivery=mode==='fruit'?seq(age,0,1.68):mode==='tidy'?1-seq(age,0,1.54):0
+ const delivery=mode==='fruit'?seq(age,0,1.68):mode==='ready'?1-seq(age,0,1.54):0
  const carry=mode==='paper'?seq(age,1.52,1.49):mode==='unzip'?1:mode==='trace'||mode==='plan'?1:mode==='dish'?1-seq(age,1,2.6):0
  pouch.position.set(4.11-.81*b+carry*1.47,.061+b*(1.079+.066*sin(time*3.64)+beat*.238),-.645-.785*b)
  if(mode==='unzip'){
@@ -4254,9 +4280,11 @@ function work(dt){
  const clearBooks=mode==='plan'?seq(age,9.67,1.6):mode==='dish'?1-seq(age,1.39,2.47):0
  pouch.position.x+=2.34*clearBooks
  pouch.position.lerp(V(2.48,2.33,-.68),delivery)
- // Give the star a clear route off the book and return for the birthday wish.
+ // Stay out of the bear's way until it returns from the window.
  const aside=mode==='ready'?seq(age,6,2.4):walkBack
  pouch.position.x+=3.06*aside+.94*(mode==='dish'?seq(age,4.4,2.7):mode==='kitchen'?1:mode==='mix'?1-seq(age,0,1.3):0)
+ const clearClip=mode==='ready'?seq(age,7.31,1.96):['tidy','letter','spark','midnight','wish','party','read'].includes(mode)?1:0
+ pouch.position.x+=1.92*clearClip
  pouch.position.y+=.42*sin(PI*aside)+.14*aside
  pouch.rotation.set(.07*b*(1-delivery),(.414-.8*b)*(1-delivery),.087*sin(time*2.76)*b*(1-delivery)-.17*aside)
  if(mode==='unzip'){
@@ -4978,7 +5006,7 @@ function trimChart(face,shadow,fromTrace){
  let lastRoll=0
  return function pose(){
    const t=mode==='plan'?age:planDuration
-   const parked=['ready','letter','spark','midnight','wish','party','read'].includes(mode)
+   const parked=['letter','spark','midnight','wish','party','read'].includes(mode)
    const exit=mode==='tidy'?age:parked?2.24:0
    if(drafting)drafting(t)
    if(offcuts&&offcuts(t)){pageMap.dispose();offcuts=null}
@@ -5475,7 +5503,7 @@ function createCourier(){
     body.position.y=.163*chassis+.026*sin(chassis*PI)
     face.position.x=.647+.022*awake
     face.position.y=.665+.361*awake+.024*sin(awake*PI)
-    eyes.scale.y=1-.93*Math.pow(Math.max(0,cos(2.68*time+.63)),86)
+    eyes.scale.y=1-.93*awake*Math.pow(Math.max(0,cos(2.68*time+.63)),86)
     lamps.visible=awake>.51
     crank.rotation.x=-1.36+PI*2*unfold+distance*2.6
     for(const {fork,spin,s} of wheels){
@@ -5796,13 +5824,20 @@ function drive(t){
  const d=6.31-3.69*move+courierReturn*back
  return V(-cos(parkYaw)*d,.008+.231*seq(6.31-d,3.69*.53,3.69*.46),.24+sin(parkYaw)*d)
 }
+function tidyShot(){
+ return shot(1.55,1.48,-.97,10.32,7.65,.355,-.057)
+}
 function courierShot(){
- const pos=drive(age),enter=seq(age,2.71,2.7),close=seq(age,5.62,1.37)
- return shot(pos.x*(1-.57*enter)+.39*close,.75+.84*enter+.28*close,pos.z-.73*enter,
+ // As the empty carriage reverses, leave the camera on the candle and
+ // widen to the waiting clips before they start to roll up the drawing.
+ const pos=drive(Math.min(age,8.64)),enter=seq(age,2.71,2.7),close=seq(age,5.62,1.37)
+ const view=shot(pos.x*(1-.57*enter)+.39*close,.75+.84*enter+.28*close,pos.z-.73*enter,
    4.35+2.56*enter-1.43*close,4.08+1.93*enter-.56*close,.495-.141*enter,parkYaw+.4-.84*enter-.19*close)
+ const wide=tidyShot(),pullBack=seq(age,8.16,1.72)
+ return view.map((v,i)=>v.lerp(wide[i],pullBack))
 }
 function transport(){
- const t=mode==='ready'?age:['letter','spark','midnight','wish','party','read'].includes(mode)?deliveryEnd:0
+ const t=mode==='ready'?age:['tidy','letter','spark','midnight','wish','party','read'].includes(mode)?deliveryEnd:0
  runner.position.copy(drive(t))
  runner.rotation.y=parkYaw
  carShadow.position.copy(runner.position);carShadow.position.y+=.005
@@ -5821,7 +5856,7 @@ function transport(){
 function advanceCourier(dt){
  cueList(dt,[[1.12,'gear'],[1.79,'click'],[2.54,'gear','「找到啦，最后一根蜡烛！」'],[3.32,'motor'],
  [5.41,'click','「抬高一点，别碰到草莓。」'],[5.74,'gear'],[7.38,'plop','「正中间，刚刚好。」'],[8.54,'motor']])
- if(age>=deliveryEnd)change('letter')
+ if(age>=deliveryEnd)change('tidy')
 }
 
 </script><script>
@@ -5959,7 +5994,7 @@ function advanceFruit(dt){
      $('caption').textContent=['','「稳稳接住啦！」','「慢一点，我的夹子有点滑！」','「这一颗好像小爱心！」','「嘿，我俩配合得真好！」','「盘子再转过来一点儿！」','「最后一颗，给它留个位置！」','「好啦，围成一圈啦！」'][Math.floor(berries)]
    }
  }
- if(berries>=7)change('tidy')
+ if(berries>=7)change('ready')
 }
 function carousel(){
  const on=mode==='fruit'
@@ -6246,7 +6281,7 @@ function makePostBear(){
  cylinder(pencil,0,1.01,0,.058,.1,gold)
  cylinder(pencil,0,1.098,0,.055,.096,0xf5a18e)
  const rimLight=add(scene,new T.PointLight(0xffd293,0,4.7))
- const here=V(.477,1.046,-4.814),there=V(3.56,.061,-.74)
+ const here=V(.477,1.046,-4.814),perch=V(5.06,1.113,-3.69),there=V(3.56,.061,-.74)
  const start=V(),end=V(),direction=V(),pencilAxis=V(),paperPos=V(),nib=V(),top=V(0,1,0)
  const seatAngle=new T.Quaternion().setFromEuler(new T.Euler(.14-PI/2,0,0))
  const offerAngle=new T.Quaternion()
@@ -6279,31 +6314,42 @@ function makePostBear(){
    const s=group(flash)
    box(s,0,0,0,.125,.014,.017,goldTrim);box(s,0,0,0,.014,.125,.017,goldTrim)
  }
+ let awakeTime=0,lastTick=0
  function tick(){
+   // A toy, down to the pencil angle and the ink on the letter, until
+   // the lamp warms up. Start its own clock without inheriting idle time.
+   const awake=mode==='start'?0:mode==='wake'?seq(age,.21,.58):1
+   awakeTime+=awake*(time-lastTick)
+   lastTick=time
+   const beat=awakeTime
    const writing=mode==='letter',magic=mode==='spark',party=mode==='party'||mode==='read'
    const after=magic||mode==='midnight'||mode==='wish'||party
    const t=writing?age:after?6:0
    const sign=seq(t,1.11,1.33),lift=seq(t,1.42,1.37),fold=seq(t,2.68,.94)
-   const hop=magic?seq(age,1.25,1.67):after?1:0
-   const bow=magic?seq(age,1.98,1.15):mode==='midnight'?1-seq(age,0,1):0
-   const flight=magic?starCue.flight:mode==='midnight'?2:0
+   const hop=magic?starCue.hop():after?1:0
+   const home=mode==='midnight'?seq(age,.71,1.24):mode==='wish'||party?1:0
+   const reach=magic?seq(age,1.11,1.13)-seq(age,2.86,1.25):0
+   const lookUp=magic?seq(age,.04,.77)-seq(age,1.69,1.04):0
+   const flight=magic?starCue.flight:after?2:0
+   const bow=magic?starCue.gather()*(1-seq(flight,.25,.86)):0
    const pull=magic?starCue.power*(1-seq(flight,0,.18)):0
    const give=note.opened?1:party?seq(age,1.26,1.54):0
-   const jump=sin(PI*hop)
-   const breathe=.018*sin(time*3.7)
-   root.position.lerpVectors(here,there,hop)
-   root.position.y+=1.89*jump
-   root.position.x-=.26*jump
-   floor.position.set(root.position.x,.058,root.position.z);floor.material.opacity=.82*hop
+   const leap=sin(PI*hop),landing=sin(PI*home),jump=leap+landing
+   const breathe=.018*sin(beat*3.7)
+   root.position.lerpVectors(here,perch,hop).lerp(there,home)
+   root.position.y+=1.25*leap+1.04*landing
+   root.position.z+=.61*leap
+   floor.position.set(root.position.x,home<.54?1.075:.048,root.position.z)
+   floor.material.opacity=.82*hop*(1-jump)**2
    const settle=1-seq(note.elapsed,0,1)
-   body.rotation.z=-.126*jump+.04*give*sin(time*3)*settle
-   body.position.y=(breathe*lift+.026*give*sin(time*4.3))*settle
-   head.rotation.x=.39*(1-lift)+.042*sin(time*3.31)-.19*jump-.14*bow+.16*seq(flight,.9,1)
-   head.rotation.y=.125*sin(time*2.47)*(1-lift)-.32*hop+.21*bow+.36*give
-   head.rotation.z=.043*sin(time*2.4)-.094*lift+.18*bow+.19*give
-   feet.forEach((f,i)=>{f.rotation.x=-.31*jump+.094*sin(time*3+i)*lift})
-   eyes.forEach((eye,i)=>{eye.scale.y=Math.max(.03,seq(wake,0,.6)*(1-.96*Math.pow(Math.max(0,cos(time*2.42)),68)-.28*pull*i))})
-   const writeAt=writing?.788+.211*seq(age,0,1.1):after?.999:.77*((time*.047)%1)*seq(wake,0,1)
+   body.rotation.z=-.126*leap+.137*landing+.078*reach+.04*give*sin(beat*3)*settle
+   body.position.y=(breathe*lift+.026*give*sin(beat*4.3))*settle
+   head.rotation.x=.39*(1-lift)+.042*sin(beat*3.31)-.19*jump-.14*bow-.72*lookUp+.16*seq(flight,.9,1)*(1-home)
+   head.rotation.y=.125*sin(beat*2.47)*(1-lift)-.32*hop-.23*bow+.36*give-.44*lookUp-.21*reach
+   head.rotation.z=.043*sin(beat*2.4)-.094*lift+.18*bow+.19*give+.09*lookUp
+   feet.forEach((f,i)=>{f.rotation.x=-.31*jump+.094*sin(beat*3+i)*lift})
+   eyes.forEach((eye,i)=>{eye.scale.y=Math.max(.03,awake*(1-.96*Math.pow(Math.max(0,cos(beat*2.42)),68)-.28*pull*i))})
+   const writeAt=writing?.788+.211*seq(age,0,1.1):after?.999:.77*((beat*.047)%1)*awake
    const [x,y]=scribble(writeAt)
    const sheetStart=paperPos.set(0,.34,.83)
    letter.position.copy(sheetStart).lerp(end.set(.203,.85,1.03),lift)
@@ -6317,8 +6363,8 @@ function makePostBear(){
    right.set(.517,.095,.017).applyQuaternion(letter.quaternion).add(letter.position)
    right.lerp(end.set(.55,.925,.929),fold)
    const dispatch=magic?seq(flight,0,.37):0
-   right.lerp(end.set(-.12+.615*pull+.593*dispatch,1.105-.165*pull-.17*dispatch,1.025-.055*pull),bow)
-   right.lerp(end.set(.619,.846+.03*sin(time*3),1.06),give)
+   right.lerp(end.set(-.05+.89*pull+.55*dispatch,1.105-.066*pull-.17*dispatch,1.025-.055*pull),bow)
+   right.lerp(end.set(.619,.846+.03*sin(beat*3),1.06),give)
    const f=fold
    if(f>0){
      letter.position.lerp(end.copy(right).add(direction.set(.186-.801*give,-.284+.24*give,.023-.055*give)),f)
@@ -6330,12 +6376,13 @@ function makePostBear(){
    nib.set((x-288)/500,(192-y)/500,.03).applyQuaternion(seatAngle).add(sheetStart)
    pencil.position.copy(nib).lerp(end.set(-.708,1.16,-.12),sign)
    pencil.position.y+=.44*sin(PI*sign)
-   pencilAxis.set(-.56+.042*sin(time*13),.86,-.161).lerp(end.set(-.236,.93,-.087),sign).normalize()
+   pencilAxis.set(-.56+.042*sin(beat*13),.86,-.161).lerp(end.set(-.236,.93,-.087),sign).normalize()
    pencil.quaternion.setFromUnitVectors(top,pencilAxis)
    left.copy(pencil.position).addScaledVector(pencilAxis,.413)
    left.lerp(end.set(-.58,.814,.536),seq(t,2.47,.65))
    left.lerp(end.set(-.437,.866,.963),sin(fold*PI))
-   left.lerp(end.set(-1.015-.087*pull,1.15+.08*pull,.724),bow)
+   left.lerp(end.set(-.992,1.63,.51),reach)
+   left.lerp(end.set(-1.105-.087*pull,1.094+.08*pull,.724),bow)
    left.lerp(end.set(-.601,.744,1.031),give)
    if(note.opened)note.animate(note.elapsed,letter,left,right)
    for(let i=0;i<2;i++){
@@ -6372,13 +6419,15 @@ function partyShot(){
  // Leave space on the right for the open sheet and both paws on narrow screens.
  const side=aspect<1?.124:.014
  if(teddy.note.opened)return shot(1.21,1.42,.49,9.97,5.98,.29,side)
- const show=seq(age,1.6,1.78)
- return shot(1.05+show*.16,1.32+.28*show,.49,10.57-.73*show,6.68-.75*show,.333-.043*show,-.057+(.057+side)*show)
+ // Hold on the first little puff beside the wick, then follow its sparks up.
+ const first=shot(-1.57,1.43,.16,4.28,3.57,.155,-.19)
+ const wide=shot(1.21,1.6,.49,9.84,5.93,.29,side)
+ const show=seq(age,1.89,1.21)
+ return first.map((v,i)=>v.lerp(wide[i],show))
 }
 
 </script><script>
-// A foil star on the physics book carries the last glimmer of 23:59.
-// All strokes, trails, book anchors and the candle tip are in the desk's 3D space.
+// A glint in the wet window drifts into the bear's paw, then lights the candle.
 function createStarlight(){
  const root=group(scene), glow=group(root), medallion=group(root)
  const ink=color=>new T.MeshBasicMaterial({color,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false})
@@ -6395,8 +6444,15 @@ function createStarlight(){
    depth:.012,bevelEnabled:true,bevelThickness:.008,bevelSize:.013,bevelSegments:2}),gold)
  const heart=mesh(medallion,new T.ShapeGeometry(starShape(5,.225,.108)),ink(0xffef90),0,0,.03)
  const shine=halo(medallion,0,0,.016,1.4,0xffbc42,.7)
- const bookPoint=physicsCover.localToWorld(V(0,.5-694/1096,.009))
- const bookRot=physicsCover.getWorldQuaternion(new T.Quaternion())
+ const sky=V(-1.53,7.26,-6.35)
+ const palm=V(),handle=V(),lastTip=V()
+ // A few smaller points of light stay behind in the same window pane.
+ const skyLights=group(root)
+ for(const [x,y,r] of [[-2.88,7.68,.058],[-2.52,6.39,.042],[-.73,6.7,.038],[-.22,7.6,.07],[1.3,6.6,.05],[2.42,6.91,.041],[2.13,7.9,.079],[-.56,8.45,.055]]){
+   const glimmer=mesh(skyLights,new T.ShapeGeometry(starShape(4,r,r*.22)),ink(0xcceeff),x,y,-6.363)
+   glimmer.scale.y=1.35
+   halo(glimmer,0,0,.01,r*7,0x80c9ff,.51)
+ }
  const grip=V(),drawPaw=V(),starHome=V()
  const flare=halo(glow,0,0,0,1,0xffc456,.95)
  const sparkle=halo(glow,0,0,0,1,0xfffbe3,.9)
@@ -6413,7 +6469,7 @@ function createStarlight(){
    dust.setMatrixAt(dots,stamp.matrix);dust.setColorAt(dots++,tint.setHex(color))
  }
  // Tapered two-sided brush strokes. Updating the same buffers prevents
- // temporary geometries accumulating while the player holds the star.
+ // temporary geometries accumulating during a long pause.
  function ribbon(count,color){
    const g=new T.BufferGeometry(),idx=[]
    const pos=new T.BufferAttribute(new Float32Array((count+1)*6),3).setUsage(T.DynamicDrawUsage)
@@ -6439,20 +6495,45 @@ function createStarlight(){
  const bow=ribbon(64,0xffb637),core=ribbon(64,0xffffbc),crescent=ribbon(64,0x6feadf)
  const thread=ribbon(2,0xffefac), tail=ribbon(60,0xff9d28),comet=ribbon(60,0xfffee3)
  const strand=ribbon(2,0xffd979)
+ const wisp=ribbon(42,0xc2fcff)
+ // The turquoise paper folds are the draggable end. They are part of the
+ // same 3D stroke as the star, so the button follows them on any screen.
+ const feather=group(glow)
+ feather.name='青色星羽'
+ const featherLight=halo(feather,.08,0,0,.95,0x34f4f6,.6)
+ for(const s of [-1,1]){
+   const fan=new T.Shape()
+   fan.moveTo(-.26,0)
+   fan.quadraticCurveTo(-.1,s*.22,.31,s*.215)
+   fan.lineTo(.21,s*.052);fan.lineTo(.31,0)
+   fan.closePath()
+   mesh(feather,new T.ShapeGeometry(fan),ink(s<0?0x24dacd:0xb2ffff))
+   rod(feather,V(-.21,0,.012),V(.3,s*.213,.012),.013,basic(0xffffde),6)
+ }
+ rod(feather,V(-.29,0,.016),V(.24,0,.016),.025,basic(0xffefb5),8)
+ sphere(feather,.065,0,.026,.073,.073,.04,basic(0xffffec))
  const archMid=halo(glow,2.54,2.42,.85,1.56,0xffb435,.52)
  const pearls=[-1,1].map(()=>halo(glow,0,0,0,.72,0xffc84e,.9))
- const wick=V(),start=V(),curve=V(),rest=new T.Quaternion()
+ const wick=V(),start=V(),curve=V()
  const endPoint=()=>realCandle.localToWorld(wick.set(0,.795,0))
- const api={flight:-1,power:0,automatic:false,ready:false,grab:null,point:medallion.position}
+ const api={flight:-1,power:0,automatic:false,ready:false,grab:null,point:medallion.position,handle,
+   hop:()=>seq(age,2.86,1.49),gather:()=>seq(age,3.94,1.02)}
  const duration=1.94
+ function drift(f,out){
+   out.lerpVectors(sky,palm,f)
+   out.x+=1.06*sin(PI*f)-.28*sin(tau*f)
+   out.y+=.24*sin(tau*f)
+   out.z+=.4*sin(PI*f)
+   return out
+ }
  function path(t,out){
    // A storybook comet: a high arc, a moment suspended above the cake,
    // then a curl of light that traces the final millimetres of the wick.
    const q=clamp(t)
    out.lerpVectors(start,wick,q)
-   out.x-=.82*sin(PI*q)
-   out.y+=2.13*sin(PI*q)
-   out.z+=.52*sin(tau*q)
+   out.x-=.57*sin(PI*q)
+   out.y+=1.55*sin(PI*q)
+   out.z+=.22*sin(tau*q)
    return out
  }
  function launch(){
@@ -6465,13 +6546,15 @@ function createStarlight(){
  function press(e){
    if(!api.ready||api.grab||api.automatic||e.button>0)return
    const mouse=e.pointerId!==undefined
-   api.grab={at:age,x:e.clientX,id:mouse?e.pointerId:'key'}
+   const a=handle.clone().project(camera),b=handle.clone().add(V(.89,-.066,-.055)).project(camera)
+   api.grab={at:age,x:e.clientX,id:mouse?e.pointerId:'key',range:Math.max(26,(b.x-a.x)*innerWidth*.5),moved:false}
    if(mouse)e.currentTarget.setPointerCapture(e.pointerId)
  }
  function drag(e){
    if(api.grab?.id!==e.pointerId)return
-   const fraction=clamp((e.clientX-api.grab.x)/Math.min(105,innerWidth*.146))
-   api.power=Math.max(api.power,fraction)
+   const delta=e.clientX-api.grab.x
+   if(Math.abs(delta)>3)api.grab.moved=true
+   if(api.grab.moved)api.power=clamp(delta/api.grab.range)
  }
  function release(e){
    if(!api.grab||api.grab.id!==(e.pointerId??'key'))return
@@ -6494,7 +6577,7 @@ function createStarlight(){
  let chime=0
  api.init=()=>{
    api.ready=false;api.flight=-1;api.automatic=false;api.grab=null;api.power=0;chime=0
-   panel('小熊','「还差一点光……物理书，借颗星星！」')
+   panel('小熊','「窗外那颗星星，能借我一点光吗？」')
  }
  api.step=dt=>{
    if(api.flight>=0){
@@ -6502,65 +6585,75 @@ function createStarlight(){
      if(api.flight>=duration)change('midnight')
      return
    }
-   if(at(1.13,dt))music.play('stardust')
-   if(age>=3.36&&!api.ready){
+   cueList(dt,[[.81,'twinkle'],[1.21,'stardust'],[2.59,'twinkle','「接住啦！我去远一点的地方。」'],[4.35,'plop']])
+   if(age>=5.06&&!api.ready){
      api.ready=true
-     panel('小熊','「星星就位！拉一下，咱们点蜡烛！」')
-     const node=pin('拉住星星，松手点亮蜡烛','',()=>medallion.position,()=>{if(api.ready)api.automatic=true})
+     panel('小熊','「向右拉青色的箭尾，松手点蜡烛！」')
+     const node=pin('拖动青色箭尾，松手点亮蜡烛','',()=>handle,()=>{if(api.ready&&!api.grab)api.automatic=true})
      node.className='starpin'
      bind(node)
    }
    if(!api.ready)return
-   if(api.automatic||api.grab)api.power=clamp(api.power+dt*(api.automatic?1.6:1.04))
-   else api.power=clamp(api.power-dt*3.17)
+   if(api.automatic||api.grab&&!api.grab.moved)api.power=clamp(api.power+dt*(api.automatic?1.6:1.04))
+   else if(!api.grab)api.power=clamp(api.power-dt*3.17)
    if(api.power>.33&&chime===0||api.power>.89&&chime===1){chime++;music.play('twinkle')}
-   if(api.power===0)chime=0
+   if(api.power===0&&chime){chime=0;panel('小熊','「向右拉青色的箭尾，松手点蜡烛！」')}
    if(api.power>=1&&api.automatic){launch();return}
    if(api.power>=.51&&!api.automatic)$('caption').textContent='「三、二、一……松手！」'
  }
  api.shot=()=>{
-   const pan=seq(age,1.61,1.77)
-   const first=shot(bookPoint.x-.25,1.2,bookPoint.z+.09,5.95,4.84,1.2,.065)
+   const pan=seq(age,2.83,1.86),fall=seq(age,1.29,1.35)
+   const first=shot(-.3+.51*fall,4.62-1.86*fall,-5.11+.85*fall,5.9-1.43*fall,7.92-3.94*fall,.05+.085*fall,-.048)
    const rise=clamp(api.flight/duration)
    const sway=sin(PI*rise)
    const follow=seq(rise,0,1)
-   const wide=shot(1.79*(1-follow),1.29+1.28*follow+1.48*sway,.46-.22*follow,
-     7.75-3.51*follow,5.28-1.13*follow,.212-.088*sway-.014*follow,.018-.24*sway)
-   return first.map((pt,i)=>pt.lerp(wide[i],pan))
+   const wide=shot(2.42*(1-follow),1.89+.68*follow+1.09*sway,-1.45+1.69*follow,
+     10.32-6.08*follow,6.59-2.44*follow,.218-.078*sway-.02*follow,.12-.17*sway-.1*follow)
+   const arc=sin(PI*api.hop())
+   return first.map((pt,i)=>{
+     pt.lerp(wide[i],pan)
+     pt.x+=.4*arc;pt.y+=.44*arc
+     return pt
+   })
  }
  api.tick=()=>{
    const on=mode==='spark',end=mode==='midnight'
    const t=on?age:end?10:0
-   const rise=seq(t,1.14,2.02),send=on?api.flight:end?duration+age:-1
+   const rise=seq(t,1.21,1.38),send=on?api.flight:end?duration+age:-1
    const flight=Math.max(0,send/duration)
-   const appear=seq(t,.61,.86),stretch=seq(t,2.18,.98)
+   const appear=seq(t,.26,.71),stretch=on?api.gather():1
    const tension=api.power*(1-seq(send,0,.22))
    const fade=1-seq(send,.03,.36)
    const burst=end?sin(PI*clamp(age/.93)):0
    const orbit=on||end&&age<1.46
-   root.visible=orbit||api.flight<0
+   root.visible=orbit
    glow.visible=orbit
    torch.intensity=0
    medallion.visible=root.visible&&send<duration
    if(!root.visible)return
-   medallion.position.copy(bookPoint)
-   medallion.quaternion.copy(bookRot)
-   heart.material.opacity=appear*.96
-   shine.material.opacity=appear*(.25+.13*sin(time*5))
-   if(!orbit)return
+   skyLights.visible=t<3.65
+   if(skyLights.visible)skyLights.children.forEach((o,i)=>{
+     const k=(.77+.23*sin(4*time+2*i))*(1-seq(t,1.52,2.12))
+     o.scale.set(k,k*1.35,1)
+   })
+   heart.material.opacity=.94
+   shine.material.opacity=.27+.13*sin(time*5)
    dots=0
    endPoint()
    grip.copy(teddy.pawPos(0));drawPaw.copy(teddy.pawPos(1))
-   starHome.set(grip.x-.75+.27*tension,grip.y+.26,grip.z+.017)
+   palm.copy(grip);palm.y+=.34;palm.z+=.08
+   starHome.set(grip.x-.96+.39*tension,grip.y+.22,grip.z+.017)
+   handle.set(drawPaw.x+.08,drawPaw.y+.04,drawPaw.z+.095)
    const point=medallion.position
    if(send<0){
-     point.lerp(starHome,rise)
-     point.y+=1.21*sin(PI*rise)
-     point.x+=.94*sin(PI*rise)
+     drift(rise,point).lerp(starHome,stretch)
+     point.y+=.22*sin(PI*stretch)
    }else path(flight,point)
-   medallion.quaternion.slerp(rest,rise)
-   medallion.rotateZ(tau*rise+flight*tau+sin(time*3)*.072*appear)
-   medallion.scale.setScalar(1-.19*rise+.21*tension-.28*seq(send,.13,.42)-.37*seq(send,1.54,.4))
+   const sweep=seq(t,1.2,.41)*(1-seq(t,2.52,.39))
+   wisp(sweep*.86,f=>.023*f,follower)
+   function follower(f,v){return drift(clamp(rise-(1-f)*.45),v)}
+   medallion.rotation.z=tau*rise+flight*tau+sin(time*3)*.072*appear
+   medallion.scale.setScalar(.34+.73*appear-.14*rise+.21*tension-.28*seq(send,.13,.42)-.37*seq(send,1.54,.4))
    torch.position.copy(point);torch.position.z+=.25;torch.position.y+=.7*(1-rise)
    torch.intensity=((.19+.47*rise)+.57*tension+2.31*sin(flight*PI))*appear*(1-seq(send,duration,.42))
    flare.position.copy(point);sparkle.position.copy(point)
@@ -6569,10 +6662,15 @@ function createStarlight(){
    flare.material.opacity=(.35+.4*rise)*appear*(1-seq(send,duration+.05,.83))
    sparkle.material.opacity=flare.material.opacity
    const a=stretch*fade
-   const link=seq(stretch,.67,.33)*(1-seq(send,0,.19))
+   const link=seq(stretch,.55,.45)*(1-seq(send,0,.19))
+   feather.visible=link>0
+   feather.position.copy(handle)
+   feather.rotation.z=Math.atan2(handle.y-point.y,handle.x-point.x)
+   feather.scale.setScalar(link*(1+.08*sin(time*5)))
+   featherLight.material.opacity=.58+.24*sin(time*5)
    const arc=(f,v)=>{
      const k=2*f-1
-     return v.set(grip.x+(.459+.08*tension)*k*k-.047*cos(PI*k),grip.y+.925*k*(1-.115*tension),grip.z+.16*k*k)
+     return v.set(grip.x+(.26+.06*tension)*k*k-.047*cos(PI*k)-.186*k,grip.y+.78*k*(1-.115*tension),grip.z+.16*k*k)
    }
    const curvePt=(f,v)=>{
      arc(f,v)
@@ -6585,7 +6683,7 @@ function createStarlight(){
    archMid.position.copy(grip);archMid.material.opacity=.46*a
    thread(.91*a,()=>.011,(f,v)=>{
      if(f!==.5)curvePt(f,v)
-     else v.copy(drawPaw).lerp(point,1-stretch)
+     else v.copy(handle).lerp(point,1-stretch)
    })
    pearls.forEach((o,i)=>{
      curvePt(i,o.position);o.material.opacity=.93*a
@@ -6596,14 +6694,17 @@ function createStarlight(){
      speck(curve.x-.19*sin(PI*i/18),curve.y,curve.z+.018,a*(i%3?.027:.075),0xfff4b0,time*.72)
    }
    // The hand draws the back of the light. The star itself is the leading tip.
-   strand(.96*link,f=>.018+.013*f,(f,v)=>v.lerpVectors(drawPaw,point,f))
+   strand(.96*link,f=>.018+.013*f,(f,v)=>v.lerpVectors(handle,point,f))
    for(let i=0;i<34;i++){
      const f=(i/34+time*.21)%1, angle=f*tau+i*2.41
      const r=(.23+.65*f)*(1-tension*.44)
-     speck(point.x+cos(angle)*r,point.y+sin(angle)*r,point.z+.021,
+     follower(f,lastTip)
+     lastTip.lerp(point,1-sweep)
+     const radius=r*(1-.8*sweep)
+     speck(lastTip.x+cos(angle)*radius,lastTip.y+sin(angle)*radius,lastTip.z+.021,
        (.016+.029*sin(f*PI))*appear*fade, i%3?0xffdf76:0x93fffc,angle)
    }
-   const burn=seq(send,0,.135)*(1-seq(send,duration,.42))
+   const burn=api.flight<0?0:seq(send,0,.135)*(1-seq(send,duration,.42))
    const trail=(f,v)=>path(flight-(1-f)*.51,v)
    tail(burn*.92,f=>.049*f,trail)
    comet(burn,f=>.022*f,(f,v)=>{trail(f,v);v.z+=.03})
@@ -6629,6 +6730,111 @@ function createStarlight(){
 const starCue=createStarlight()
 
 </script><script>
+// The placement rig moves the pencil. Its two flat ends and the little face
+// stay fixed in pencil space while the middle fills with light.
+function makePencilPal(root,length,c,index){
+ const radius=.144,segments=32,profile=[],colours=[]
+ const paint=new T.Color(c),gold=0xffc253,ivory=0xffedb1
+ function rim(y,r,colour){
+   profile.push(new T.Vector2(r,y))
+   colours.push(colour===c?paint:new T.Color(colour))
+ }
+ // Flat colour core, a ring of exposed cedar and a tiny rolled lacquer edge.
+ rim(0,0,c);rim(0,.062,c);rim(0,.064,0xffda98);rim(0,.135,0xeab076)
+ rim(.002,.139,c);rim(.009,radius,c)
+ rim(.075,radius,c);rim(.077,radius,gold);rim(.095,radius,ivory)
+ rim(.097,radius,c);rim(.121,radius,c);rim(.123,radius,gold)
+ rim(.133,radius,gold);rim(.135,radius,c)
+ const low=.51,peak=.96,high=length-.41
+ for(let i=0;i<=36;i++){
+   const y=i<=18?low+(peak-low)*i/18:peak+(high-peak)*(i-18)/18
+   rim(y,radius,c)
+ }
+ rim(length-.161,radius,c);rim(length-.159,radius,gold)
+ rim(length-.148,radius,gold);rim(length-.146,radius,c)
+ rim(length-.117,radius,c);rim(length-.115,radius,gold)
+ rim(length-.091,radius,ivory);rim(length-.089,radius,c)
+ rim(length-.009,radius,c);rim(length-.002,.139,c)
+ rim(length,.134,0xf1ae65);rim(length,.125,0xffdc9c)
+ rim(length,.087,0xffe8b5);rim(length,.069,0xe1a268)
+ rim(length,.065,c);rim(length,0,c)
+
+ const geometry=new T.LatheGeometry(profile,segments)
+ const rgb=new T.Float32BufferAttribute(new Float32Array(geometry.attributes.position.count*3),3)
+ for(let i=0;i<rgb.count;i++)colours[i%profile.length].toArray(rgb.array,i*3)
+ geometry.setAttribute('color',rgb)
+ // Match both position and surface normals at full stretch. A cosine taper
+ // joins the swollen section to the stationary ends without a visible seam.
+ const inflated=new T.LatheGeometry(profile.map(({x,y})=>{
+   const d=(y-peak)/(y<peak?peak-low:high-peak)
+   const bulge=Math.abs(d)<1?.35*(1+Math.cos(Math.PI*d)):0
+   return new T.Vector2(x*(1+bulge),y)
+ }),segments)
+ geometry.morphAttributes.position=[inflated.attributes.position]
+ geometry.morphAttributes.normal=[inflated.attributes.normal]
+ const barrel=new T.Mesh(geometry,new T.MeshStandardMaterial({
+   vertexColors:true,emissive:c,emissiveIntensity:.18,roughness:.4
+ }))
+ barrel.name='barrel'
+ barrel.castShadow=true
+ root.add(barrel)
+
+ // One instanced draw for the clip-style eyes, their glints, blush, smile and foil
+ // star. Each mark is a rounded bead, readable even on a very narrow screen.
+ const marks=new T.InstancedMesh(new T.SphereGeometry(1,16,12),new T.MeshStandardMaterial({roughness:.48}),21)
+ marks.name='彩铅表情 '+(index+1)
+ marks.instanceMatrix.setUsage(T.DynamicDrawUsage)
+ marks.frustumCulled=false
+ root.add(marks)
+ const matrix=new T.Matrix4(),scale=new T.Vector3(),tint=new T.Color()
+ const ink=0x292039,blush=0xff9380,shine=0xfff8dd
+ let slot=0,initial=true
+ function mark(colour,x,y,z,w,h,d,angle=0){
+   matrix.makeRotationZ(angle).scale(scale.set(w,h,d)).setPosition(x,y,z)
+   if(initial)marks.setColorAt(slot,tint.set(colour))
+   marks.setMatrixAt(slot++,matrix)
+ }
+ let lastCharge=-1,lastRebound=-1,lastBlink=-1
+ function pose(charge=0,rebound=0,blink=0){
+   if(charge===lastCharge&&rebound===lastRebound&&blink===lastBlink)return
+   lastCharge=charge;lastRebound=rebound;lastBlink=blink
+   const fill=charge*(1-rebound)
+   barrel.morphTargetInfluences[0]=fill-.095*rebound
+   const effort=T.MathUtils.smoothstep(fill,.12,.54)
+   const open=(1-effort)*(1-blink)
+   const y=.434-.022*effort+.009*rebound
+   const gaze=(index%2?-1:1)*.006
+   const blinkHeight=.075*(1-effort)+.925*open
+   slot=0
+   for(let s=-1;s<=1;s+=2){
+     // Three nested ovals, as on the mint binder clip: warm sclera,
+     // pupil looking towards the cake and an off-centre catchlight.
+     const x=s*.062
+     mark(shine,x,y,.134,.047*(1-effort),(.063+.005*rebound)*open,.026*open)
+     mark(ink,x+gaze,y+.003*open,.154,.031*(1-effort),(.046+.004*rebound)*blinkHeight,.015*blinkHeight)
+     mark(shine,x+gaze-.009,y+.02*open,.168,.009*open,.012*open,.004*open)
+     // Pair of curved strokes forms > < under pressure.
+     for(let k=-1;k<=1;k+=2)
+       mark(ink,x,y+k*.022*effort,.148,.049*effort,.014*effort,.01*effort,s*k*.59)
+     mark(blush,s*.101,y-.064,.112,.027+.004*effort,.013+.004*effort,.009)
+     mark(ink,s*.019,y-.071,.146,.022,.008,.007,s*(.59-.92*effort))
+   }
+   mark(ink,0,y-.08+.016*effort,.147,.016,.008,.007)
+   mark(ink,0,y-.081,.15,.022*rebound,.029*rebound,.008*rebound)
+   mark(blush,0,y-.094,.158,.013*rebound,.009*rebound,.005*rebound)
+   const badge=length-.29
+   mark(ivory,0,badge,.144,.011,.068,.002)
+   mark(gold,0,badge,.144,.044,.013,.002)
+   mark(ivory,.055,badge+.058,.134,.009,.01,.003)
+   mark(ivory,-.054,badge-.045,.135,.008,.009,.003)
+   initial=false
+   marks.instanceMatrix.needsUpdate=true
+ }
+ pose()
+ return {pose}
+}
+
+</script><script>
 // Three pairs of coloured pencils climb out through the zip. The scene owns
 // their positions. The spark layer only reads the projected leads.
 function makePartyPencils(){
@@ -6640,25 +6846,9 @@ function makePartyPencils(){
    const length=[1.84,2.22,1.95][rank]+(side>0?.13:0)
    const root=group(rig)
    root.name='烟花彩铅 '+(i+1)
-   const lacquer=new T.MeshStandardMaterial({color:c,roughness:.39,emissive:c,emissiveIntensity:.19})
-   const radius=.122
-   // A hexagonal lacquer barrel, unpainted cedar and a matching colour core.
-   function band(a,b,top,bottom,mat,n=6){
-     const o=cylinder(root,0,(a+b)/2,0,top,b-a,mat,bottom,n)
-     o.rotation.y=PI/6;o.castShadow=true
-   }
-   band(0,.137,.122,.108,0xffebcf,16)
-   band(.12,.219,.13,.13,gold,16)
-   band(.164,.185,.132,.132,0xffecd5,16)
-   band(.219,length-.37,radius,radius,lacquer)
-   band(.28,.31,.124,.124,0xfff1c7)
-   band(length-.446,length-.416,.124,.124,gold)
-   band(length-.37,length-.108,.041,radius,0xffddac)
-   band(length-.108,length,.008,.041,lacquer)
-   const star=group(root,0,length-.65,.108)
-   for(const s of [-1,1])box(star,0,0,0,.025,.127,.006,0xfff7d6).rotation.z=s*.58
+   const pal=makePencilPal(root,length,c,i)
    const lead=group(root,0,length,0),glow=halo(lead,0,0,0,.61,c,0)
-   const end=V(side<0?-2.84-.303*slot:5.12+.315*slot,0,(side<0?.06:-.54)+.1*(1-Math.abs(slot)))
+   const end=V(side<0?-2.84-.365*slot:5.11+.368*slot,0,(side<0?.06:-.54)+.17*(1-Math.abs(slot)))
    // Sample the notebook once. The left page curls up at its outer edge.
    if(side<0){
      homework.updateMatrixWorld()
@@ -6666,16 +6856,16 @@ function makePartyPencils(){
      end.y=hit?.point.y??.11
    }
    end.y+=.004
-   const tilt=-side*(.019+slot*.087)
+   const tilt=-side*(.012+slot*.087)
    const shadow=ao(rig,end.x,end.z,.66,.41,end.y+.006,.64)
-   return {root,lead,glow,shadow,end,length,tilt,side,rank,launched:-10}
+   return {root,pal,lead,glow,shadow,end,length,tilt,side,rank,due:Infinity,launched:-10}
  })
- const readyAt=5.86
+ const delay=1.68,readyAt=5.86
  const axis=V(),pivot=V(),rot=new T.Quaternion(),endRot=new T.Quaternion()
  const spinAxis=V(0,0,1)
  let resting=false
  function pose(){
-   const t=mode==='midnight'?age:['wish','party','read'].includes(mode)?readyAt:-1
+   const t=mode==='midnight'?age-delay:['wish','party','read'].includes(mode)?readyAt:-1
    rig.visible=t>1.68
    if(t<0)return
    // The pouch floats into the middle of the shot, then slips back behind
@@ -6684,7 +6874,6 @@ function makePartyPencils(){
    const stand=approach-retreat
    pouch.position.lerp(V(1.75,1.98,-1.89),stand)
    pouch.position.y+=.36*sin(PI*stand)+.055*stand*sin(t*6)
-   pouch.position.x+=1.92*retreat
    pouch.rotation.z*=1-stand
    pouch.rotation.y*=1-.85*stand
    pouch.rotation.x+=.38*stand
@@ -6692,10 +6881,21 @@ function makePartyPencils(){
    pouch.updateMatrix()
    pencils.forEach((p,i)=>{
      const {root,glow,shadow,end,length,tilt,side,rank}=p
-     const flash=Math.max(0,1-(time-p.launched)/.38)
-     glow.material.opacity=.92*flash*flash
-     glow.visible=flash>0
-     if(resting)return
+     // Compress the belly before each puff. Recoil is local to the flat
+     // base, which stays on the same spot even while the barrel stretches.
+     const since=time-p.due
+     const inhale=seq(since,-.94,.67)*(1-seq(since,-.15,.15))
+     const spring=seq(since,-.14,.14)*(1-seq(since,0,.28))
+     const blink=seq(cos(time*2.18+i*2.3),.977,.023)
+     p.pal.pose(inhale,spring,blink)
+     const flash=Math.max(0,1-(time-p.launched)/.44)
+     glow.material.opacity=.47*inhale+.98*flash*flash
+     glow.visible=glow.material.opacity>0
+     if(resting){
+       root.scale.y=1-.195*inhale+.104*spring-.036*sin(PI*seq(since,.23,.24))
+       root.rotation.z=tilt+inhale*.012*sin(46*time+i)
+       return
+     }
      const elapsed=t-1.68-.233*i
      root.visible=elapsed>0
      const lift=seq(elapsed,0,.74),fly=seq(elapsed,.55,1.61),turn=seq(elapsed,.41,1.55)
@@ -6716,13 +6916,12 @@ function makePartyPencils(){
    resting=t>=readyAt
  }
  const point=V()
- function source(i,flash){
+ function source(i){
    const pencil=pencils[i]
-   if(flash)pencil.launched=time
    pencil.lead.getWorldPosition(point).project(camera)
    return {x:.5+.5*point.x,y:.5-.5*point.y}
  }
- return {pose,source,pencils,readyAt}
+ return {pose,source,pencils,delay,readyAt}
 }
 const rainbow=makePartyPencils()
 
@@ -6739,7 +6938,7 @@ const blueprint=createBlueprint($('blueprint'),({round},event)=>{
  if(event==='dot')music.play('dot')
 },()=>{keepSketch();blueprint.stop();change('plan')})
 let sound=false,muted=false,lastActivity=0
-const magic=createMagic($('magic'),()=>music.play('firework'),rainbow.source)
+const magic=createMagic($('magic'),()=>music.play('firework'),rainbow)
 let displayLimit=1.6,slowFrames=0
 function resize(){
  aspect=camera.aspect=innerWidth/innerHeight
@@ -6779,14 +6978,15 @@ function framing(){
  case 'unmold':return shot(.15,1.2,.48,5.65,4.77,.255,.13)
   case 'frost':return shot(.21,1.43,.71,5.21,6.01,.631,.074)
  case 'fruit':return shot(.88,1.37,.35,aspect<1?8.86:7.29,7.24,.679,-.12)
- case 'tidy':return shot(.97,1.34,.09,10.17,7.42,.435,-.055)
+ case 'tidy':return tidyShot()
  case 'ready':return courierShot()
  case 'letter':return letterShot()
  case 'spark':return starCue.shot()
  case 'midnight':{
-   const gather=seq(age,.63,1.28),spread=seq(age,2.29,1.83)
-   return shot(.2+1.39*gather-.43*spread,1.17+1.51*gather-.87*spread,.31-1.25*gather+.93*spread,
-     9.95-3.78*gather+4.03*spread,5.6-.63*gather+1.25*spread,.297+.041*gather-.075*spread,.13-.16*gather)
+   const t=age-rainbow.delay,gather=seq(t,.63,1.28),spread=seq(t,2.29,1.83)
+   const home=seq(age,.65,1.31)
+   return shot(2.19-1.99*home+1.39*gather-.43*spread,2.21-1.04*home+1.51*gather-.87*spread,-.94+1.25*home-1.25*gather+.93*spread,
+     9.95-3.78*gather+4.03*spread,6.43-.83*home-.63*gather+1.25*spread,.297+.041*gather-.075*spread,.13-.16*gather)
  }
  case 'wish':return shot(0,1.12,.21,4.52,4.78,.27,-.06)
  case 'party':return partyShot()
@@ -6872,7 +7072,7 @@ function change(next){
  case 'unmold':panel('饭盒','「好香呀！我把盒边收起来啦。」');music.play('gear');break
  case 'frost':collect(2);panel('自动铅笔','「按住蛋糕别松手，我来挤奶油！」');break
  case 'fruit':panel('圆规','「我夹草莓，你来转盘子！」');music.play('zip');break
- case 'tidy':panel('长尾夹','「七颗，一颗不少！图纸收工喽！」');break
+ case 'tidy':panel('长尾夹','「蜡烛也放稳啦，咱们把图纸卷好！」');break
  case 'ready':collect(3);panel('卷笔刀','「留个位置，我带蜡烛来了！」');break
  case 'letter':panel('小熊','「等我一下，还有最后几个字……」');break
  case 'spark':starCue.init();break
@@ -6886,7 +7086,7 @@ function change(next){
      pin('拉近看信','',teddy.position,nextStep).classList.add('post','expanded')
      break
    }
-   music.play('blow');music.celebrate(true);magic.fireworks()
+   music.play('blow');music.celebrate(true);magic.fireworks(time)
    panel('大家',gift.name==='今天的寿星'?'「祝你生日快乐！」':'「'+gift.name+'，生日快乐！」')
    break
  case 'read':
@@ -6952,7 +7152,6 @@ function hit(x,y){
  if(mode==='start'&&(touches(lamp)||touches(tassel)))return nextStep
  if(mode==='fruit'&&(touches(cake)||touches(bowl)||touches(fruitCrew)))return nextStep
  if(mode==='kitchen')return [stapler,forklift,derrick].map((p,i)=>(touches(p)||(!i&&(touches(eggCrew)||touches(eraser))))?()=>order(i):null).find(Boolean)
- if(mode==='spark'&&touches(teddy.root))return nextStep
  if(mode==='party'&&(touches(teddy.letter)||(teddy.note.card.visible&&touches(teddy.note.card))))return nextStep
 }
 const pointers=new Map()
@@ -7061,15 +7260,17 @@ function loop(now){
  if(mode==='fruit')advanceFruit(dt)
  if(mode==='tidy'){
    cueList(dt,[[.21,'draw'],[.69,'draw'],[1.07,'tug'],[1.78,'click']])
-   if(age>=2.24)change('ready')
+   if(age>=2.24)change('letter')
  }
  if(mode==='ready')advanceCourier(dt)
  else if(mode==='letter')advanceLetter(dt)
  else if(mode==='spark')starCue.step(dt)
  if(mode==='midnight'){
-   if(at(1.49,dt))panel('帆布笔袋','「彩铅小队，准备放烟花！」')
-   cueList(dt,[[1.68,'zip'],[2.25,'twinkle'],[3.42,'draw'],[3.84,'plop'],[4.31,'plop'],[4.78,'plop']])
-   if(age>=rainbow.readyAt)change('wish')
+   const t=age-rainbow.delay
+   if(at(1.95,dt))music.play('plop')
+   if(at(1.49+rainbow.delay,dt))panel('帆布笔袋','「彩铅小队，准备放烟花！」')
+   cueList(dt,[[1.68,'zip'],[2.25,'twinkle'],[3.42,'draw'],[3.84,'plop'],[4.31,'plop'],[4.78,'plop']],t)
+   if(t>=rainbow.readyAt)change('wish')
  }
  if(mode==='wish'){
    hold=clamp(hold+(held?dt*.72:-dt*1.45))
@@ -7094,8 +7295,9 @@ function loop(now){
    displayLimit=Math.max(.82,Math.min(displayLimit,renderer.getPixelRatio())*.8)
    resize();slowFrames=0
  }
+ magic.prepare(time)
  work(dt);starCue.tick();aim(dt)
- magic.animate(now)
+ magic.animate(time)
  renderer.render(scene,camera)
  $('loading').hidden=true
  requestAnimationFrame(loop)
