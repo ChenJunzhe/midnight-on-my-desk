@@ -1480,7 +1480,8 @@ function createBlueprint(canvas, onProgress, onFinish) {
   const width = 446, depth = 144, y0 = -56, y1 = 211;
   const umber = '#824337', coral = '#dc575c', teal = '#227f89';
   let w, h, scale, dpr, center, active=false, pointer=null, prev, tolerance;
-  let round=0, count=0, cursor=0, partial=0, hitAt=0, doneAt=0, missed=-1000, frame=0, last=0;
+  let round=0, count=0, cursor=0, partial=0, hitAt=0, missed=-1000, last=0;
+  let speed=0, press=0, pause=0;
   let seed = 1;
   const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const samples = (n, f) => Array.from({length:n+1}, (_, i) => f(i/n));
@@ -1523,7 +1524,14 @@ function createBlueprint(canvas, onProgress, onFinish) {
         if(!(j%samplesPerStep))marks.push(pts.length-1);
       }
     }
-    return {pts,dots:marks.map(i=>pts[i])};
+    // Numbered intervals have different lengths (especially on the candle).
+    // Measure them in drawing units so the pencil can keep its speed at a dot.
+    const arc=[0];
+    for(let i=1;i<pts.length;i++){
+      const [x,y]=pts[i], [a,b]=pts[i-1];
+      arc.push(arc[i-1]+Math.hypot(x-a,y-b));
+    }
+    return {pts,arc,dots:marks.map(i=>pts[i]),stops:marks.map(i=>arc[i])};
   }
   const lines=[
     route([[top,6]]),
@@ -1534,16 +1542,43 @@ function createBlueprint(canvas, onProgress, onFinish) {
   ];
   const colors=[coral,umber,coral,teal];
   const closed=i=>i===0||i===3;
+  const closing=()=>count===lines[round]?.dots.length;
+  const layout=(w,h)=>({center:h<510?.38:.42,scale:Math.min(.665*w,.562*h)/1000});
+  function firstDot(){
+    const {innerWidth:w,innerHeight:h}=window, {center,scale}=layout(w,h);
+    const [x,y]=lines[0].dots[0];
+    return [w/2+scale*x,h*center+scale*y];
+  }
   const screen=([x,y])=>[w/2+scale*x,h*center+scale*y];
   const targets=()=>round<lines.length?lines[round].dots.map(screen):[];
-  const status=()=>({round,count,total:lines[round]?.dots.length||0,closing:!!doneAt,closed:closed(round)});
+  const status=()=>({round,count,total:lines[round]?.dots.length||0,closing:closing(),closed:closed(round)});
+  const smooth=t=>t*t*(3-2*t);
+  function nib(){
+    const {pts,arc}=lines[round];
+    let end=1;
+    while(end<arc.length-1&&arc[end]<cursor)end++;
+    const f=(cursor-arc[end-1])/(arc[end]-arc[end-1]);
+    return {end,point:lerp(pts[end-1],pts[end],f)};
+  }
   // Location of the real mechanical pencil on the sheet, including hand-off
   // between strokes. The 3D scene uses the same tip as the ink renderer.
   function tip(){
-    if(!active||round===lines.length)return null;
-    const r=lines[round];
-    const [x,y]=screen(r.pts[Math.round(cursor)]);
-    return {x,y,down:count>0&&!doneAt,round};
+    if(!active)return null;
+    const finished=round===lines.length;
+    let point=finished?lines.at(-1).pts.at(-1):nib().point;
+    let lift=finished?.14:.08*(1-smooth(press));
+    if(pause>0){
+      const next=lines[round+1]?.pts[0];
+      if(next){
+        const f=smooth(clamp((pause-100)/465)), arch=sin(Math.PI*f);
+        const reach=clamp(gap(point,next)/890);
+        point=lerp(point,next,f);
+        point[1]-=(12+52*reach)*arch;
+        lift=.08*f+(.12+.21*reach)*arch;
+      }else lift=.14*smooth(clamp((pause-80)/350));
+    }
+    const [x,y]=screen(point);
+    return {x,y,lift,down:lift===0,round};
   }
   function path(points,rough=0) {
     p.beginPath();
@@ -1556,9 +1591,15 @@ function createBlueprint(canvas, onProgress, onFinish) {
   function pen(points,color,weight=4,rough=2) {
     path(points,rough); p.strokeStyle=color; p.lineWidth=weight; p.stroke();
   }
-  function pencil(points,color) {
+  function pencil(points,color,index) {
+    // The tip extends an existing stroke. Its graphite grain must not move
+    // when more samples are added or a guide disappears.
+    const saved=seed;
+    seed=523+index*181;
     pen(points,color,5.2,3);
+    seed=1747+index*241;
     pen(points,color+'99',2,9);
+    seed=saved;
   }
   function wash(points,color,stripe,step=9) {
     p.save(); path(points); p.closePath(); p.fillStyle=color; p.fill(); p.clip();
@@ -1673,10 +1714,10 @@ function createBlueprint(canvas, onProgress, onFinish) {
       p.restore();
     }
   }
-  function art(now) {
+  function art() {
     seed=472;
     p.lineCap='round';p.lineJoin='round';
-    const fill=round+(doneAt?clamp((now-doneAt)/470):0);
+    const fill=round+clamp(pause/470);
     fade(fill,frost);
     fade(fill-1,filling);
     fade(fill-2,()=>wash([...samples(96,t=>front(t,y0)),...icing.slice().reverse()],'#ffe3cbe6','#e66f7244',8));
@@ -1687,9 +1728,13 @@ function createBlueprint(canvas, onProgress, onFinish) {
     p.setLineDash([]);
     for(let i=0;i<lines.length;i++){
       const pts=lines[i].pts;
-      const end=round>i?pts.length:round===i?Math.round(cursor)+1:0;
-      if(end>1)pencil(pts.slice(0,end),colors[i]);
+      if(i<round)pencil(pts,colors[i],i);
+      else if(i===round&&cursor>0){
+        const {end,point}=nib();
+        pencil([...pts.slice(0,end),point],colors[i],i);
+      }
     }
+    seed=2951;
     finishCake(fill-3);
   }
   // Preserve the very same strokes on paper at full print resolution, even
@@ -1697,61 +1742,81 @@ function createBlueprint(canvas, onProgress, onFinish) {
   function ink(){
     const out=document.createElement('canvas');
     out.width=out.height=1000;
-    const ctx=p, state=[round,doneAt,seed];
+    const ctx=p, state=[round,pause,seed];
     p=out.getContext('2d');p.translate(500,500);
-    round=lines.length;doneAt=0;
-    art(0);
-    [round,doneAt,seed]=state;p=ctx;
+    round=lines.length;pause=0;
+    art();
+    [round,pause,seed]=state;p=ctx;
     return out;
   }
   function render(now) {
     p.setTransform(dpr,0,0,dpr,0,0);p.clearRect(0,0,w,h);
     p.save();
     p.translate(w*.5,h*center);p.scale(scale,scale);
-    art(now);
+    art();
     p.restore();
-    if(round<lines.length&&!doneAt)markers(now);
+    if(round<lines.length&&!closing())markers(now);
   }
   function resize(){
     w=window.innerWidth;h=window.innerHeight;dpr=Math.min(window.devicePixelRatio||1,2);
-    center=h<510?.38:.42;
-    scale=Math.min(.665*w,.562*h)/1000;
+    ({center,scale}=layout(w,h));
     canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
-    release();partial=0;
-    if(active)render(performance.now());
+    release();
   }
-  function run(now) {
+  function advance(ms){
+    if(!count)return;
+    const {stops}=lines[round],i=count-1;
+    const goal=stops[i]+partial*((stops[i+1]??stops[i])-stops[i]);
+    // Input can mark several dots in a frame. Move over the intervening
+    // curve with gentle acceleration and braking, even on a slow phone.
+    while(ms>0){
+      const dt=Math.min(ms,8);ms-=dt;
+      if(press<1){press=Math.min(1,press+dt/64);continue;}
+      const remaining=goal-cursor;
+      const target=Math.min(2.15,remaining/54);
+      speed+=(target-speed)*(1-Math.exp(-dt/22));
+      if(remaining<=Math.max(.12,dt*speed)){
+        cursor=goal;speed=0;
+        if(closing()){
+          if(!pause)onProgress(status(),'complete');
+          pause+=dt;
+        }
+      }else cursor+=speed*dt;
+    }
+  }
+  // The scene advances ink immediately before posing the 3D pencil. Both
+  // use this frame's exact cursor, including the final hand-off to the sheet.
+  function update(now) {
     if(!active)return;
-    const elapsed=Math.min(100,Math.max(0,now-last));last=now;
-    const goal=samplesPerStep*(Math.max(0,count-1)+partial);
-    // Follow fast strokes without lagging more than a single stop behind.
-    cursor=Math.min(goal,Math.max(goal-samplesPerStep,cursor+elapsed*.248));
-    if(doneAt && now-doneAt>(round===lines.length-1?1060:625)){
-      release();round++;count=partial=cursor=doneAt=0;
+    advance(Math.min(40,Math.max(0,now-last)));last=now;
+    if(pause>(round===lines.length-1?1060:625)){
+      release();round++;count=partial=cursor=speed=press=pause=0;
       render(now);
       if(round===lines.length){onFinish();return;}
       onProgress(status(),'new');
     }else render(now);
-    if(active)frame=requestAnimationFrame(run);
   }
   function connect(){
-    if(!active||doneAt||round===lines.length)return;
+    if(!active||closing()||round===lines.length)return;
     count++;partial=0;hitAt=performance.now();
-    if(count===lines[round].dots.length)doneAt=hitAt;
-    onProgress(status(),doneAt?'complete':'dot');
+    if(!closing())onProgress(status(),'dot');
   }
   const gap=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
   const fraction=([x,y],[a,b],[c,d])=>clamp(((x-a)*(c-a)+(y-b)*(d-b))/((c-a)**2+(d-b)**2||1));
   const lerp=(a,b,f)=>a.map((v,i)=>v+f*(b[i]-v));
   function down(e){
-    if(pointer!==null||!active||doneAt||e.button>0)return;
+    if(pointer!==null||!active||closing()||e.button>0)return;
     const pts=targets(), here=[e.clientX,e.clientY];
     const n=pts[count],nearby=gap(n,pts[count+1]||pts[count-1]);
     // A finger can start a little off centre. Keep short strokes distinct,
     // particularly where the candle turns on a narrow screen.
     tolerance=Math.min(e.pointerType==='touch'?27:21,Math.max(12,nearby*.61));
     const hit=gap(here,n)<=tolerance;
-    if(!hit&&(!count||gap(here,pts[count-1])>tolerance+4)){
+    // A partial line stays on the paper when the hand lifts. Let the user
+    // resume at that visible tip as well as at the preceding numbered stop.
+    const resume=count>0&&(gap(here,pts[count-1])<=tolerance+4||
+      (partial>0&&gap(here,screen(nib().point))<=tolerance+4));
+    if(!hit&&!resume){
       missed=performance.now();
       onProgress(status(),'miss');
       return;
@@ -1761,16 +1826,16 @@ function createBlueprint(canvas, onProgress, onFinish) {
     if(hit)connect();
   }
   function move(e){
-    if(pointer!==e.pointerId||doneAt||!active)return;
+    if(pointer!==e.pointerId||closing()||!active)return;
     const next=[e.clientX,e.clientY],pts=targets();
     // Test the whole swept segment, so a fast drag on a slow phone cannot
     // skip a dot. Only the very next numbered point accepts a hit.
-    while(!doneAt){
+    while(!closing()){
       const target=pts[count];
       const f=fraction(target,prev,next),near=lerp(prev,next,f);
       if(gap(near,target)>tolerance){
         const a=pts[count-1], q=fraction(next,a,target);
-        partial=gap(lerp(a,target,q),next)<tolerance*1.7?Math.min(.96,q):0;
+        if(gap(lerp(a,target,q),next)<tolerance*1.7)partial=Math.max(partial,Math.min(.96,q));
         break;
       }
       prev=near;
@@ -1778,31 +1843,31 @@ function createBlueprint(canvas, onProgress, onFinish) {
     }
     prev=next;
   }
-  function up(e){if(pointer===e.pointerId){pointer=null;partial=0;}}
+  function up(e){if(pointer===e.pointerId)pointer=null;}
   const events={pointerdown:down,pointermove:move,pointerup:up,pointercancel:up,lostpointercapture:up};
   function release(){
     if(pointer!==null&&canvas.hasPointerCapture(pointer))canvas.releasePointerCapture(pointer);
     pointer=null;
   }
   function stop(){
-    active=false;cancelAnimationFrame(frame);release();
+    active=false;release();
     for(const k in events)canvas.removeEventListener(k,events[k]);
     window.removeEventListener('resize',resize);
     p.setTransform(1,0,0,1,0,0);p.clearRect(0,0,canvas.width,canvas.height);
     canvas.hidden=true;canvas.style.display='none';
   }
   function start(){
-    stop();active=true;round=count=cursor=partial=doneAt=0;
+    stop();active=true;round=count=cursor=partial=speed=press=pause=0;
     Object.assign(canvas.style,{position:'fixed',inset:'0',width:'100%',height:'100%',
       touchAction:'none',display:'block',pointerEvents:'auto',cursor:'crosshair'});
     canvas.hidden=false;
     for(const k in events)canvas.addEventListener(k,events[k]);
     window.addEventListener('resize',resize);
-    resize();onProgress(status(),'new');last=performance.now();frame=requestAnimationFrame(run);
+    resize();onProgress(status(),'new');last=performance.now();
   }
   function assist(){if(active){release();connect();}}
   function crop(){return {x:w/2,y:h*center,size:1000*scale,dpr};}
-  return {start,stop,assist,targets,status,tip,crop,ink};
+  return {start,stop,update,assist,targets,status,tip,crop,ink,firstDot};
 }
 
 </script><script>
@@ -2290,7 +2355,12 @@ const music = (() => {
         noise(t,3100,.089,.062);
         tone(t,760,.046,.08,990);
         break;
-      case 'draw':
+        case 'snip':
+          noise(t,5210,.071,.046)
+          noise(t+.017,2250,.058,.053)
+          tone(t+.018,1240,.031,.034,700,'triangle')
+          break;
+        case 'draw':
         noise(t,3200,.16,.36,.065);
         noise(t+.134,2200,.135,.31,.04);
         break;
@@ -3940,11 +4010,6 @@ for(let i=0;i<8;i++){
  rod(mug,start,top,.074,[0xdca332,0x192845,0xb52124,0x22669e,0x354251,0xf6c33c,0x61757d,0x1f263f][i])
  rod(mug,top,top.clone().lerp(start,.104),.083,i%2?0xe9ddaf:0x454b52)
 }
-for(let s of [-1,1]){
- let loop=ring(mug,s*.187+.21,3.49,.24,.191,.055,0xc84432)
- loop.scale.y=1.53;loop.rotation.z=-.19-s*.18
- rod(mug,V(0,2,.2),V(s*.14+.186,3.26,.23),.04,0xbac2be)
-}
 let physicsCover
 function textbook(title,c,w,h,d,y,angle,x,z){
  let g=group(clutter,x,y+h/2,z-.51);g.rotation.y=angle
@@ -4181,20 +4246,17 @@ function work(dt){
  backdrop.userData.party=on
  backdrop.userData.tick(time,light)
  slidePaper(sheetPhase())
+ snips.tick(mode==='plan'?age:-1)
  // The pink pencil stands up, then carries a whisk and a pastry nozzle in turn.
- let tip=V(-4.32,.93,-.83),dir=V(-.46,.91,-.12)
- const writing=mode==='trace'?blueprint.tip():null
- if(writing){
-   tip=onSheet(writing.x,writing.y)
-   if(!writing.down)tip.y+=.092+.032*sin(time*5)
-   dir=V(.4+.21*Math.tanh(tip.x),.97,-.59)
- }else if(mode==='trace'){tip=V(-2.5,.87,-.19);dir=V(.17,.87,-.74)}
+ let tip=restNib,dir=restAxis
  if(mode==='mix'){
     tip=bowl.userData.tip(mix).add(bowl.position)
     dir=V(.397,.907,-.16)
  }
  if(mode==='frost'){
-   tip=icing<1?V(0,1.59,.24):cake.localToWorld(cake.userData.creamPoint(creamAmount))
+   const edge=seq(icing,.76,.24)
+   tip=V(0,1.59,.24).lerp(cake.localToWorld(cake.userData.creamPoint(creamAmount)),edge)
+   tip.y+=.18*sin(PI*edge)
    tip.y+=.05
    dir=V(.457,.895,-.245)
  }
@@ -4204,10 +4266,15 @@ function work(dt){
  const shape=mode==='frost'?1:mode==='unmold'?seq(age,.72,1.48):0
  transform+=(shape-transform)*(1-Math.exp(-dt*7))
  pen.userData.tick(time,transform,mode==='frost'&&held?.53+.46*sin(time*13):0)
- if(!pencilEntrance()&&pen.visible){
-   if((mode==='mix'&&age>.57)||writing?.down)pen.position.copy(tip)
-   else pen.position.lerp(tip,1-Math.exp(-dt*(mode==='frost'||mode==='mix'?28:6)))
-   pen.quaternion.slerp(new T.Quaternion().setFromUnitVectors(upAxis,dir.normalize()),1-Math.exp(-dt*6))
+ const movingPencil=pencilEntrance()
+ if(mode==='trace'){
+   const writing=blueprint.tip()
+   const nib=writing?onSheet(writing.x,writing.y):firstNib()
+   if(writing)nib.y+=writing.lift
+   pen.position.copy(nib)
+   pen.quaternion.slerp(writingAngle(nib.x),1-Math.exp(-dt*8))
+ }else if(!movingPencil&&pen.visible){
+   movePencil(tip,dir.normalize(),dt)
  }
  setTable()
  const doneness=mode==='bake'?seq(temperature,25,180):mode==='unmold'||score>=2?1:0
@@ -4553,7 +4620,7 @@ function facePaper(){
 
  let chart
  prepareChart=fromTrace=>{
-   if(!chart)chart=foldingChart(paperFace,shadow,nx,nz,fromTrace)
+   if(!chart)chart=trimChart(paperFace,shadow,fromTrace)
  }
  let lastPhase=-1
  return function slide(t){
@@ -4620,13 +4687,11 @@ function paperShot(){
     5.62+2.3*wide,3.36+3.22*wide,.399+.235*wide+.37*high,-.065+.165*sin(wide*PI))
 }
 
-// The lower centre quarter becomes the face of the folded drawing. Ink and
-// construction lines share this coordinate system in both the flat and 3D views.
+// A single print at twice the design resolution, including the traced artwork.
 const detail={x:300,y:318,size:453}
-function constructionPrint(source,ink){
+function constructionPrint(ink){
  return texture(1536,1312,(p,w,h)=>{
-   p.drawImage(source,0,0,w,h)
-   p.translate(w*.25,h*.5)
+   p.scale(2,2)
    const blue='#104675', line='#296491', milk='#f5fcf5', gold='#ffc657'
    const rect=(x,y,a,b,c)=>{p.fillStyle=c;p.fillRect(x,y,a,b)}
    function stroke(path,weight=3,c=line){
@@ -4698,152 +4763,175 @@ function constructionPrint(source,ink){
  })
 }
 
-// The spring clips first stand the sheet up for inspection. They then close
-// its two leaves together and lower it, printed side up, at the near edge of
-// the desk. Wait for the lunchbox to pass before pulling it back into reach.
-const planDuration=6.82
-function chartPose(t,park){
- const raise=seq(t,1.35,1.48)
- const place=seq(t,2.43,1.09)
- const carry=seq(t,4.31,2.39)
- const pinch=seq(t,4.23,.86),lower=seq(t,5.05,1.54)
- const stand=1.403*raise+.031*sin(PI*seq(t,2.82,.37))
- // A hairline gap at the ridge keeps the two leaves from coinciding.
- const closed=PI/2-.004, tilt=.128
- const pitch=stand+(closed-1.403)*pinch-(closed-tilt)*lower
- const back=pitch+(PI-2*tilt-.017)*lower
- const length=paperDepth*.5
- const frontZ=length*cos(pitch), rearZ=-length*cos(back)
- const ridgeZ=-(frontZ+rearZ)/2
- const height=length*sin(back),depth=frontZ+ridgeZ
- // Pull across the front edge into the space the lunchbox just vacated.
- // The central lane stays clear for the food carts and the candle lift.
- const x=.109*place+.19*carry+3.59*park
- const z=.24+1.27*raise+.134*place+6.146*carry-2.41*park
- const yaw=.062*place-.115*carry-.017*park
- return {raise,place,pitch,back,depth,height,ridgeZ,x,z,yaw,carry,lower,pinch}
+// Both the print and the four offcuts occupy the original page plane.
+// Each offcut starts with its original UVs and rolls away behind the scissors.
+const planDuration=10.14
+const cardWidth=3.5,cardHeight=2.99
+function paperMargins(map){
+ const hx=cardWidth/2,hz=cardHeight/2
+ const corners=[[-hx,-hz],[hx,-hz],[hx,hz],[-hx,hz]]
+ const across=36,rows=14
+ const edges=corners.map(([x,z],i)=>{
+   const [b,d]=corners[(i+1)%4],dx=b-x,dz=d-z
+   const nx=Math.sign(dz),nz=-Math.sign(dx)
+   const width=nx?2.95-hx:paperDepth/2-hz
+   const geo=new T.PlaneGeometry(1,1,across,rows)
+   const margin=mesh(doodleSheet,geo,new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:.89}))
+   margin.name='草稿纸余边 '+(i+1)
+   margin.receiveShadow=true; margin.frustumCulled=false
+   const {position,uv}=geo.attributes
+   const line=new T.Line(new T.BufferGeometry().setFromPoints([
+     V(x+.026*nx,.009,z+.026*nz),V(b+.026*nx,.009,d+.026*nz)
+   ]),new T.LineDashedMaterial({color:0x21648c,dashSize:.069,gapSize:.05,transparent:true}))
+   line.computeLineDistances();doodleSheet.add(line)
+   for(let j=0;j<=rows;j++)for(let k=0;k<=across;k++){
+     const v=j/rows,px=x+dx*k/across,pz=z+dz*k/across
+     uv.setXY(j*(across+1)+k,.5+px*((1-v)/5.9+v/cardWidth),.5-pz*((1-v)/paperDepth+v/cardHeight))
+   }
+   let retired=false
+   return t=>{
+     if(retired)return true
+     const cut=cutEdge(t,i)
+     const roll=seq(t,snipTimes[i+1],.84)
+     if(roll===1){
+       doodleSheet.remove(margin,line)
+       for(const obj of [margin,line]){obj.geometry.dispose();obj.material.dispose()}
+       retired=true
+       return true
+     }
+     line.material.opacity=seq(t,.58,.58)*(1-cut)
+     for(let k=0;k<=across;k++){
+       const u=k/across,px=x+dx*u,pz=z+dz*u
+       const loose=seq(cut-u,-.02,.24)*seq(cut,0,.14)
+       const bend=.57*loose+roll*4.84
+       const shift=.071*loose+roll*roll*5.4
+       for(let j=0;j<=rows;j++){
+         const v=j/rows
+         const r=bend>1e-5?width/bend:0
+         const out=shift+(r?r*sin(bend*v):width*v)
+         const y=r*(1-cos(bend*v))+.3*sin(PI*roll)
+         const flare=v*(1-roll)
+         position.setXYZ(j*(across+1)+k,px+nx*out+px*Math.abs(nz)*flare*(5.9/cardWidth-1),
+           y,pz+nz*out+pz*Math.abs(nx)*flare*(paperDepth/cardHeight-1))
+       }
+     }
+     position.needsUpdate=true;geo.computeVertexNormals()
+     return false
+   }
+ })
+ return t=>edges.map(move=>move(t)).every(Boolean)
 }
-function foldingChart(face,shadow,nx,nz,fromTrace){
- const ink=blueprint.ink()
- const pageMap=face.material.map
- const print=constructionPrint(pageMap.image,ink)
- const pos=face.geometry.attributes.position
- let slide=null
+
+function chartPose(t,park){
+ const lift=seq(t,5.55,1.52),carry=seq(t,7.94,2.05),lower=seq(t,7.86,1.63)
+ const pitch=1.388*lift-1.27*lower
+ const yaw=.038*lift-.087*carry-.046*park
+ const x=.28*carry+3.33*park
+ // Tip the drawing up around its bottom edge. The clips carry it in front
+ // of the open workbook and wait for the lunchbox to pass before parking.
+ const front=.24+cardHeight/2+7.52*carry-2.39*park
+ const z=front-cardHeight/2*cos(pitch)
+ const base=paperFloor(z-cardHeight/2*cos(pitch))+.092*sin(PI*carry)+.067*sin(PI*park)
+ return {lift,carry,pitch,yaw,x,z,base}
+}
+function paperFloor(z){return .028+.206*(1-seq(z,2.78,.59))}
+
+function trimChart(face,shadow,fromTrace){
+ const ink=blueprint.ink(),pageMap=face.material.map
+ const print=constructionPrint(ink)
+ face.name='裁好的蛋糕施工图'
+ face.scale.set(cardWidth/5.9,1,cardHeight/paperDepth)
+ doodleSheet.remove(shadow)
+ shadow.geometry.dispose();shadow.material.dispose()
+ const pad=ao(scene,0,.24,cardWidth*1.42,cardHeight*1.36,.223,.33)
+ let drafting,offcuts
  if(fromTrace){
-   // Ground the last frame of the 2D drawing in the exact paper plane before
-   // the camera starts moving. This also works after rotating a phone.
+   offcuts=paperMargins(pageMap)
+   // Show the unmarked centre of the original sheet until the ink settles.
+   const crop=pageMap.clone()
+   crop.repeat.set(cardWidth/5.9,cardHeight/paperDepth)
+   crop.offset.set((1-crop.repeat.x)/2,(1-crop.repeat.y)/2)
+   face.material.map=crop
    const {x,y,size}=blueprint.crop()
    const origin=doodleSheet.worldToLocal(onSheet(x,y))
    const span=onSheet(x-size/2,y).distanceTo(onSheet(x+size/2,y))
-   const panel=constructionPrint(pageMap.image,null)
-   const panelMesh=page(doodleSheet,panel,0,.004,0,5.9,paperDepth)
-   const sheetInk=new T.CanvasTexture(ink);sheetInk.colorSpace=T.SRGBColorSpace
-   const drawing=page(doodleSheet,sheetInk,0,.011,0,1,1)
+   const panel=constructionPrint(null)
+   const frame=page(doodleSheet,panel,0,.004,0,cardWidth,cardHeight)
+   const inkMap=new T.CanvasTexture(ink);inkMap.colorSpace=T.SRGBColorSpace
+   const drawing=page(doodleSheet,inkMap,0,.011,0,1,1)
    drawing.renderOrder=2
-   for(const o of [drawing,panelMesh]){
+   for(const o of [drawing,frame]){
      o.material.transparent=true;o.material.depthWrite=false
+     o.material.emissiveMap=o.material.map;o.material.emissive.setHex(0x757c8e)
    }
-   const finish=V((detail.x-384)*5.9/1536,.01,detail.y*paperDepth/1312)
-   slide=t=>{
-     const f=seq(t,.03,.92)
+   const finish=V((detail.x-384)*cardWidth/768,.011,(detail.y-328)*cardHeight/656)
+   drafting=t=>{
+     const f=seq(t,.14,1.21)
      drawing.position.lerpVectors(origin,finish,f)
-     drawing.scale.setScalar(span*(1-f)+detail.size*5.9/1536*f)
-     panelMesh.material.opacity=seq(t,.35,.57)
-     if(t<1.01)return
-     doodleSheet.remove(drawing,panelMesh)
-     drawing.material.dispose();panelMesh.material.dispose()
-     panel.dispose();sheetInk.dispose();slide=null
+     drawing.scale.setScalar(span*(1-f)+detail.size*cardWidth/768*f)
+     frame.material.opacity=seq(t,.54,.81)
+     if(t<1.36)return
+     doodleSheet.remove(drawing,frame)
+     drawing.material.dispose();frame.material.dispose()
+     crop.dispose();panel.dispose();inkMap.dispose();drafting=null
    }
- }
- const pad=ao(scene,0,0,4.81,1.77,.23,.62)
- let lastT=-1,lastPark=-1
+ }else pageMap.dispose()
+
  return function pose(){
    const t=mode==='plan'?age:planDuration
    const park=mode==='plan'?0:mode==='dish'?seq(age,4.78,2.35):1
-   const {raise,place,pitch,back,depth,height,ridgeZ,x,z,yaw,carry,lower,pinch}=chartPose(t,park)
-   if(slide)slide(t)
-   if(!slide&&face.material.map!==print){
-     face.material.map=print
-     face.receiveShadow=false
-     pageMap.dispose()
-     face.material.emissiveMap=print
-     face.material.emissive.setHex(0x757c8e)
+   if(drafting)drafting(t)
+   if(offcuts&&offcuts(t)){pageMap.dispose();offcuts=null}
+   if(!drafting&&face.material.map!==print){
+     face.material.map=print;face.receiveShadow=false
+     face.material.emissiveMap=print;face.material.emissive.setHex(0x757c8e)
      face.material.needsUpdate=true
    }
-   const roll=seq(t,1.02,1.18)
-   const floorAt=p=>.028+.206*(1-seq(p,2.78,.59))
-   const base=floorAt(z-depth)+.062*sin(PI*place)+.079*sin(PI*carry)+.042*sin(PI*park)
-   const moving=seq(t,.13,.86)
-   if(lastT!==t||lastPark!==park){
-     lastT=t;lastPark=park
-     doodleSheet.position.set(x,base,z)
-     doodleSheet.rotation.y=yaw
-     face.material.emissiveIntensity=1-.57*lower
-     shadow.material.opacity=.24*(1-roll)
-     shadow.visible=roll<1
-     pad.visible=raise>.02
-     pad.position.set(x,floorAt(z)-.006,z);pad.rotation.order='YXZ';pad.rotation.y=yaw
-     pad.scale.z=1.77+2.21*lower
-     pad.material.opacity=.55*raise
-     // Curl the wide margins like two scrolls. The middle crease rises by
-     // exactly as much as the projected depth contracts, keeping the feet down.
-     // Leave the dimension lines and title block clear of the inner arc of
-     // each roll, even when foreshortened on a portrait phone.
-     const seam=5.9*19/nx
-     const curvature=5.89*roll/(2.95-seam)
-     for(let i=0;i<=nx;i++){
-       const u=(i/nx-.5)*5.9, outer=Math.max(0,Math.abs(u)-seam)
-       const angle=curvature*outer
-       const lateral=curvature?Math.sign(u)*(Math.min(Math.abs(u),seam)+sin(angle)/curvature):u
-       const curl=curvature?(1-cos(angle))/curvature:0
-       for(let j=0;j<=nz;j++){
-         const v=j*2/nz-1, tilt=v<0?back:pitch
-         const bend=curl*(1-raise*Math.exp(-Math.abs(v)*7))*(1-.34*lower)
-         // Preserve the length of both halves through the fold. Compress
-         // the underside of the roll only where it meets the wooden desk.
-         const leafY=height-.5*paperDepth*Math.abs(v)*sin(tilt)
-         const y=leafY+Math.max(-.93*leafY,bend*cos(tilt))
-         const d=ridgeZ+.5*paperDepth*v*cos(tilt)+Math.sign(v)*bend*sin(tilt)
-         pos.setXYZ(j*(nx+1)+i,lateral,y,d)
-       }
-     }
-     pos.needsUpdate=true
-     face.geometry.computeVertexNormals()
-     face.geometry.computeBoundingSphere()
-   }
+   const {lift,carry,pitch,yaw,x,z,base}=chartPose(t,park)
+   const half=cardHeight/2
+   doodleSheet.position.set(x,base+half*sin(pitch),z)
+   doodleSheet.rotation.set(pitch,yaw,0,'YXZ')
+   face.material.emissiveIntensity=1-.52*carry
+   pad.position.set(x,paperFloor(z)-.009,z)
+   pad.scale.y=cardHeight*(.6+.76*cos(pitch));pad.material.opacity=.38+.18*lift
+   pad.rotation.order='YXZ';pad.rotation.y=yaw
    pageCrew.forEach((clip,i)=>{
-     const sign=i?1:-1
-     const around=seq(t,2.15+i*.12,.95)
-     const edge=(i?1.65:2.06)*(1-moving)+1.34*moving
-     const grip=seq(t,3.93,.64)
-     const side=edge+.89*sin(around*PI)+.52*around+.145*grip
-     const distance=.73*moving+1.89*around+1.94*place-6.146*carry+Math.hypot(3.59,2.41)*park
-     const walk=sin(PI*moving)+sin(PI*around)+sin(PI*place)+sin(PI*grip)+sin(PI*carry)+sin(PI*park)
-     const loc=V(sign*side,0,depth*(2*around-1)+.82*around-.96*grip)
-     clip.position.copy(doodleSheet.localToWorld(loc))
-     clip.rotation.y=yaw-sign*(.19*around+.63*sin(PI*around)+1.12*grip)
-     const ground=floorAt(clip.position.z)-.015
-     clip.position.y+=.082*pinch+.017*lower
-     clip.userData.tick({time,awake:1,grip:1-sin(PI*moving)-.87*sin(PI*around)-.92*sin(PI*grip),
-       travel:pageTravel+distance,effort:Math.min(1,walk),ground:ground-clip.position.y})
+     const s=i?1:-1
+     const release=seq(t,.05,.97),around=seq(t,1.04+i*.13,3.28),grip=seq(t,4.44,.99)
+     const start=i?1.65:2.06
+     const side=start+(3.42-start)*release-(3.42-cardWidth/2+.04)*grip
+     const end=doodleSheet.localToWorld(V(s*side,0,half-.038))
+     const reach=.24-paperDepth/2
+     clip.position.set(end.x,base,reach+(end.z-reach)*around)
+     clip.rotation.y=yaw-s*(1.23*grip+.47*sin(PI*around))
+     const ground=paperFloor(clip.position.z)-.015
+     const effort=Math.min(1,sin(PI*release)+sin(PI*around)+sin(PI*grip)+sin(PI*lift)+sin(PI*carry)+sin(PI*park))
+     const distance=(3.42-start)*release+4.01*around+1.74*grip+7.52*carry+4.10*park
+     clip.userData.tick({time,awake:1,grip:1-release+grip,travel:pageTravel+distance,effort,ground:ground-base})
    })
  }
 }
 
 function planShot(){
- const {x,z,yaw,height,depth,raise,place}=chartPose(age,0)
- const top=seq(age,0,1.13)
- const inspect=shot(x,.25+.52*height,z+depth*.56*top,
-   7.36-1.37*top-1.18*place,6.54-1.43*top-1.32*place,
-   1.37-1.14*raise,yaw+.09*sin(PI*raise))
+ const {lift,x,z,pitch,yaw}=chartPose(age,0)
+ const center=seq(age,.86,1.11)
+ const inspect=shot(x,.24+.47*cardHeight*sin(pitch),z,
+    7.85-.91*center-1.83*lift,6.86-.91*center-1.34*lift,
+    1.35-.12*center-1.02*lift,yaw)
  const wide=shot(2.17,.62,5.55,9.74,6.6,.69,.026)
- const follow=seq(age,4.07,2.46)
+ const follow=seq(age,7.74,2.23)
  return inspect.map((v,i)=>v.lerp(wide[i],follow))
 }
 function advancePlan(dt){
- cueList(dt,[[.22,'draw'],[.98,'click'],[1.35,'tug','「卷好两边，一起把图纸立起来！」'],
-   [2.41,'gear'],[3.4,'click','「草莓七颗，蜡烛一支，照着做！」'],
-   [4.48,'tug','「图纸放前面，给饭盒让个道！」'],[5.8,'tug']])
+ cueList(dt,[[.36,'draw'],[1.18,'click'],[5.17,'click'],[5.65,'tug'],[7.97,'tug'],[9.39,'draw']])
+ for(let i=0;i<4;i++){
+   const before=cutEdge(age-dt,i),now=cutEdge(age,i)
+   const beats=i%2?5:6
+   if(Math.floor(now*beats)>Math.floor(before*beats))music.play('snip')
+ }
+ if(at(5.04,dt))panel('长尾夹','「一人一边，扶好啦！」')
+ if(at(6.81,dt))panel('长尾夹','「草莓七颗，蜡烛一支，照着做！」')
+ if(at(8.36,dt))panel('长尾夹','「图纸放前面，给饭盒让个道！」')
  if(age>=planDuration)change('dish')
 }
 
@@ -5314,6 +5402,112 @@ function createCourier(){
 
 </script>
 <script>
+// Both the cut line and the travelling scissors follow this clock.
+const snipTimes=[1.45,2.36,3.19,4.10,4.93]
+function cutEdge(t,i){
+ const u=clamp((t-snipTimes[i])/(snipTimes[i+1]-snipTimes[i]))
+ // Accelerate out of the corner, coast along the straight, brake for the turn.
+ const ramp=.21
+ if(u<ramp)return u*u/(2*ramp*(1-ramp))
+ if(u>1-ramp)return 1-(1-u)*(1-u)/(2*ramp*(1-ramp))
+ return (u-ramp/2)/(1-ramp)
+}
+function createCraftScissors(){
+ // The origin is the contact point on the dotted border. +X follows the cut.
+ const root=group(scene),joint=group(root,-.605,0,0)
+ root.name='美工剪刀'
+ const red=new T.MeshStandardMaterial({color:0xe53939,roughness:.31})
+ const metal=new T.MeshStandardMaterial({color:0xdbe9f0,roughness:.28,metalness:.42})
+ const profile=new T.Shape()
+ profile.moveTo(-.12,-.055)
+ profile.lineTo(.57,-.017)
+ profile.quadraticCurveTo(.674,-.01,.655,.041)
+ profile.quadraticCurveTo(.647,.08,.528,.086)
+ profile.lineTo(.06,.115)
+ profile.quadraticCurveTo(-.123,.13,-.12,-.055)
+ const rounded=new T.ExtrudeGeometry(profile,{depth:.025,bevelThickness:.008,
+   bevelSize:.008,bevelSegments:2,curveSegments:5})
+ const halves=[-1,1].map(side=>{
+   const arm=group(joint,0,0,.024*side)
+   const leaf=mesh(arm,rounded,metal,0,0,-.0125*side)
+   if(side<0)leaf.rotation.x=PI
+   leaf.castShadow=true
+   const loop=group(arm,-.665,-side*.219,0)
+   loop.rotation.z=.22*side
+   const rim=ring(loop,0,0,0,.176,.061,red)
+   rim.scale.x=1.43;rim.castShadow=true
+   ring(loop,0,0,.022,.136,.018,0xffaf85).scale.x=1.49
+   rod(arm,V(-.11,-side*.045,0),V(-.464,-side*.147,0),.058,red).castShadow=true
+   return arm
+ })
+ // The lacquered pivot wakes up on the way out of the pencil cup.
+ const cap=group(joint,0,0,.065)
+ cylinder(cap,0,0,0,.181,.075,gold,.159,28).rotation.x=PI/2
+ sphere(cap,0,0,.045,.16,.16,.067,0x16576a)
+ const face=group(cap,0,0,.112)
+ const eyes=[-1,1].map(s=>{
+   const eye=group(face,s*.061,.013,-.008)
+   sphere(eye,0,0,0,.032,.05,.018,0x201529)
+   sphere(eye,-.007,.018,.017,.012,.013,.006,basic(0xfffef3))
+   sphere(face,s*.098,-.043,-.016,.026,.013,.011,0xff9180)
+   return eye
+ })
+ rope(face,[[-.033,-.034,.002],[0,-.052,.003],[.033,-.034,.002]],.009,cream)
+ const glint=halo(root,0,0,.055,.44,0xffb222,0)
+ const shade=ao(scene,0,0,1.83,1.12,.246)
+ shade.rotation.order='YXZ'
+ const cup=mug.localToWorld(V(.044,1.986,.22))
+ // Lift straight up to clear the pencils, pass behind the lamp, then dip
+ // below the ruler before turning onto the page. Retrace the path to dock.
+ const path=new T.CatmullRomCurve3([cup,cup.clone().add(V(.055,1.42,-.03)),
+   V(-3.28,3.83,-3.81),V(-2.42,3.26,-3.71),V(-2.08,2.04,-3.17),
+   V(-1.82,1.01,-1.91),V(-1.75,.25,-1.255)])
+ const up=V(0,1,0),flat=new T.Quaternion().setFromAxisAngle(V(1,0,0),-PI/2)
+ const tilt=new T.Quaternion().setFromAxisAngle(V(0,1,0),.245)
+ const home=new T.Quaternion().setFromAxisAngle(V(0,0,1),-PI/2-.13)
+ const cutting=new T.Quaternion(),center=V()
+ let parked=false
+ function tick(t){
+   const idle=t<=0||t>=6.4
+   if(idle&&parked)return
+   parked=idle
+   const flight=t<1.45?seq(t,.03,1.42):1-seq(t,4.93,1.47)
+   const turn=seq(t,2.25,.22)+seq(t,3.08,.22)+seq(t,3.99,.22)
+   const heading=turn*PI/2
+   const top=cutEdge(t,0),right=cutEdge(t,1),bottom=cutEdge(t,2),left=cutEdge(t,3)
+   const cut=top+right+bottom+left
+   const snip=sin(PI*(6*top+5*right+6*bottom+5*left))**2
+   const landing=seq(flight,.43,.57)
+   const awake=seq(flight,.05,.35)
+   const hop=sin(PI*turn)**2
+   if(t<1.45||t>4.93)path.getPointAt(flight,root.position)
+   else root.position.set(-1.75+3.5*(top-bottom),.25+.064*hop, -1.255+2.99*(right-left))
+   cutting.setFromAxisAngle(up,-heading).multiply(flat).multiply(tilt)
+   root.quaternion.copy(home).slerp(cutting,landing)
+   root.scale.setScalar(1-.21*landing)
+   halves[0].rotation.z=-.238*snip
+   halves[1].rotation.z=.238*snip
+   face.visible=awake>0
+   face.scale.setScalar(awake)
+   face.rotation.z=(t>4.93?heading-tau:heading)*landing
+   const blink=1-.94*Math.pow(Math.max(0,cos(t*6.14)),58)
+   for(const eye of eyes)eye.scale.y=blink
+   glint.material.opacity=cut>0&&cut<4?.64*(1-snip):0
+   glint.visible=glint.material.opacity>0
+   shade.visible=flight>.84
+   if(shade.visible){
+     center.set(-.73,0,0).applyQuaternion(root.quaternion).multiplyScalar(root.scale.x)
+     shade.position.set(root.position.x+center.x,.246,root.position.z+center.z)
+     shade.rotation.y=-heading
+     shade.material.opacity=.49*seq(flight,.84,.16)*(1-.4*hop)
+   }
+ }
+ tick(-1)
+ return {tick}
+}
+const snips=createCraftScissors()
+
+</script><script>
 // The desk is one continuous set. All carry distances are in world units.
 const beforeKitchen=()=>['start','wake','paper','unzip','trace','plan','dish'].includes(mode)
 const assistants=[-1,1].map(s=>add(scene,createBearer(s)))
@@ -5331,31 +5525,71 @@ function cueList(dt,cues,elapsed=age){
    }
  }
 }
-// Pouch unzips, noses down, and catapults its own mechanical pencil onto the sheet.
+// Project the first dot through the final overhead camera even while we're
+// still looking into the pouch. The pen lands in the same place on any screen.
+function traceShot(){
+ const d=Math.max(7.82/aspect,7.44)
+ return shot(0,.24,.24+d*.08,7.82,7.44,1.568)
+}
+const overhead=camera.clone(),landingRay=new T.Raycaster()
+function firstNib(){
+ const [eye,look]=traceShot(),[x,y]=blueprint.firstDot()
+ overhead.aspect=aspect;overhead.updateProjectionMatrix()
+ overhead.position.copy(eye);overhead.lookAt(look);overhead.updateMatrixWorld()
+ landingRay.setFromCamera(new T.Vector2(x*2/innerWidth-1,1-y*2/innerHeight),overhead)
+ const nib=landingRay.ray.intersectPlane(deskPlane,V())
+ nib.y+=.08
+ return nib
+}
+const writingAngle=x=>new T.Quaternion().setFromUnitVectors(upAxis,V(.4+.21*Math.tanh(x),.97,-.59).normalize())
+const restNib=V(-4.32,.93,-.83),restAxis=V(-.46,.91,-.12).normalize()
+const handoffs={plan:[1.45,.72],mix:[.86,.83],bake:[.76,.34],frost:[.76,.43],fruit:[1.07,.77]}
+let handoff=null
+function beginPencilMove(next){
+ const move=handoffs[next]
+ handoff=move&&mode!=='start'?{duration:move[0],rise:move[1],origin:pen.position.clone(),angle:pen.quaternion.clone()}:null
+}
+function movePencil(tip,dir,dt){
+ const q=new T.Quaternion().setFromUnitVectors(upAxis,dir)
+ if(handoff){
+   const {origin,angle,duration,rise}=handoff
+   const f=seq(age,0,duration)
+   pen.position.lerpVectors(origin,tip,f)
+   pen.position.y+=rise*sin(PI*f)
+   if(mode==='plan')pen.position.z+=.62*sin(PI*f)
+   pen.quaternion.copy(angle).slerp(q,f)
+   if(f===1)handoff=null
+ }else{
+   if(mode==='frost')pen.position.lerp(tip,1-Math.exp(-dt*23))
+   else pen.position.copy(tip)
+   pen.quaternion.copy(q)
+ }
+}
+const unzipDuration=4.05
 function pencilEntrance(){
- const t=mode==='unzip'?age:0
  pen.visible=!['start','wake','paper'].includes(mode)
  if(mode!=='unzip')return false
- const peek=seq(t,.74,.91),jump=seq(t,1.7,1.55)
- const pivot=pouch.localToWorld(V(.114,.46+.84*peek,0))
- const length=.66+.34*jump
- pivot.lerp(V(-1.75,1.48,-.61),jump)
- pivot.y+=1.33*sin(PI*jump)
- const angle=-PI/2+.41*peek+(PI*2+.91)*jump
- const rot=new T.Quaternion().setFromAxisAngle(V(0,0,1),angle)
- const q=pouch.quaternion.clone().slerp(new T.Quaternion(),jump).multiply(rot)
- pen.quaternion.copy(q)
- pen.scale.setScalar(length)
- pen.position.copy(pivot).addScaledVector(V(0,1,0).applyQuaternion(q),-1.38*length)
+ const peek=seq(age,.61,1.16),travel=seq(age,1.53,2.49),turn=seq(age,1.75,2.03)
+ const pivot=pouch.localToWorld(V(.11,.49+1.23*peek,0))
+ const arrival=firstNib(),end=writingAngle(arrival.x)
+ // Carry it by the barrel. Ease the tip down only after clearing the zipper.
+ const rot=new T.Quaternion().setFromAxisAngle(V(0,0,1),-PI/2+.18*peek)
+ pen.quaternion.copy(pouch.quaternion).multiply(rot).slerp(end,turn)
+ pen.scale.setScalar(.666+.334*travel)
+ pivot.lerp(arrival.addScaledVector(upAxis.clone().applyQuaternion(end),1.38),travel)
+ pivot.y+=.53*sin(PI*travel)
+ pivot.z+=.48*sin(PI*travel)
+ pen.position.copy(pivot).addScaledVector(upAxis.clone().applyQuaternion(pen.quaternion),-1.38*pen.scale.x)
  return true
 }
 function unzipShot(){
- const leave=seq(age,1.41,1.97)
- return shot(3.22-3.96*leave,1.57-.34*leave,-.87+.89*leave,5.17+2.31*leave,4.48+2.07*leave,.45+.42*leave,.15-.21*leave)
+ const near=shot(3.22,1.57,-.87,5.17,4.48,.45,.15),top=traceShot()
+ const f=seq(age,1.29,2.73)
+ return near.map((v,i)=>v.lerp(top[i],f))
 }
 function advanceUnzip(dt){
- cueList(dt,[[.59,'zip'],[1.43,'click','「借你一支会自己修圆的笔！」'],[1.81,'plop'],[3.18,'dot']])
- if(age>=3.4)change('trace')
+ cueList(dt,[[.59,'zip'],[1.43,'click','「借你一支会自己修圆的笔！」'],[3.98,'dot']])
+ if(age>=unzipDuration)change('trace')
 }
 function positionDish(t){
  const x=5.55*(1-seq(t,2.35,2.18))
@@ -6243,11 +6477,11 @@ const canvas=$('stage')
 let aspect,mode='start',time=0,age=0,score=0,light=0,flame=0,wake=0
 let yaw=0,pitch=0,zoom=1, currentTarget=V(),startEye,startTarget
 let held=false,hold=0,lastSound=-1
-let mix=0,icing=0,creamAmount=0,berries=0,wax=0,transform=0
+let mix=0,stirGoal=0,icing=0,creamAmount=0,berries=0,wax=0,transform=0
 const pins=[],cooking=[0,0,0],calls=[false,false,false]
 const blueprint=createBlueprint($('blueprint'),({round},event)=>{
  if(event==='new')panel('自动铅笔',['「你连星点，我来把奶油顶画圆。」','「下面再垫一层松软的蛋糕胚。」','「这里画一道波浪，让草莓酱流下来！」','「正中间，给蜡烛留个位置。」'][round])
- if(event==='complete'){music.note(round);if(round===3)panel('长尾夹','「图纸画好啦，交给我俩！」')}
+ if(event==='complete'){music.note(round);if(round===3)panel('自动铅笔','「画好啦！小剪刀，轮到你啦。」')}
  if(event==='dot')music.play('dot')
 },()=>{keepSketch();blueprint.stop();change('plan')})
 let sound=false,muted=false
@@ -6280,10 +6514,7 @@ function framing(){
  case 'unzip':return unzipShot()
  case 'plan':return planShot()
  case 'dish':return dishShot()
- case 'trace':{
-   const d=Math.max(7.82/aspect,7.44)
-   return shot(0,.24,.24+d*.08,7.82,7.44,1.568)
- }
+ case 'trace':return traceShot()
  case 'kitchen':{
    const focus=seq(Math.max(...cooking),.05,.26)
    if(aspect<.94)return shot(.26-.18*focus,1.39,.32,9.15-.86*focus,7.94-1.22*focus,.515+.11*focus,.053+.061*focus)
@@ -6343,6 +6574,7 @@ function resetView(){yaw=pitch=0;zoom=1}
 
 function change(next){
  startEye=camera.position.clone();startTarget=currentTarget.clone();resetView()
+ beginPencilMove(next)
  held=false;clearPins();mode=next;age=0
  document.body.dataset.scene=mode
  switch(mode){
@@ -6351,7 +6583,7 @@ function change(next){
  case 'paper':panel('长尾夹','「左边夹好，右边跟上！」');break
  case 'unzip':panel('帆布笔袋','「谁在里面敲门？」');break
  case 'trace':panel('自动铅笔','「我把点点都标好啦！」');break
- case 'plan':panel('长尾夹','「一人扶一边，把图纸立起来！」');break
+ case 'plan':panel('小剪刀','「咔嚓，沿着蓝线剪一圈！」');break
  case 'dish':panel('荧光笔','「借一下你的午餐盒！」');break
  case 'kitchen':
    collect(1);panel('订书机','「鸡蛋、面粉、黄油……你先点谁？」')
@@ -6423,9 +6655,8 @@ window.addEventListener('popstate',e=>{
  else if(mode==='party'&&e.state?.deskLetter)change('read')
 })
 function stir(amount){
- mix=clamp(mix+amount)
+ stirGoal=clamp(stirGoal+amount)
  if(time-lastSound>.5){music.play('draw');lastSound=time}
- if(mix===1)change('bake')
 }
 const ray=new T.Raycaster()
 const canRoam=()=>mode==='start'||mode==='party'
@@ -6522,20 +6753,26 @@ function loop(now){
  if(mode==='unzip')advanceUnzip(dt)
  if(mode==='plan')advancePlan(dt)
  if(mode==='dish')advanceDish(dt)
- if(mode==='trace'&&age>=1&&age-dt<1){blueprint.start()}
+ if(mode==='trace'&&at(.36,dt))blueprint.start()
+ if(mode==='trace')blueprint.update(now)
  if(mode==='kitchen'){
    advanceOrders(dt)
    if(!calls.every(Boolean)&&age>3&&Math.floor((age-dt)/7)<Math.floor(age/7)){
      panel('文具',['「鸡蛋在小车上，谁来碰我一下？」','「面粉还在等，点点袋子吧！」','「黄油举高高，就等你点我啦！」'][calls.indexOf(false)])
    }
  }
- if(mode==='mix'&&held)stir(dt*.347)
+ if(mode==='mix'){
+   if(held)stir(dt*.347)
+   // Keep fast circular gestures, but let the whisk finish the arc on screen.
+   if(age>=.86)mix=Math.min(stirGoal,mix+Math.min(dt,.054)*.49)
+   if(mix===1)change('bake')
+ }
  if(mode==='bake')advanceOven(dt)
  if(mode==='unmold'){
    cueList(dt,[[.48,'click'],[.92,'click'],[1.37,'click'],[1.81,'click'],[2.27,'plop']])
    if(age>=2.69)change('frost')
  }
- if(mode==='frost'&&held){
+ if(mode==='frost'&&held&&age>.76){
    if(icing<1)icing=clamp(icing+dt*.8)
    else{
      const n=Math.floor(creamAmount*7)
@@ -6576,10 +6813,10 @@ function loop(now){
 }
 // Shared checkpoint for an interrupted player.
 const checkpoint=new URL(location.href).searchParams.get('from')
-if(['trace','dish','kitchen','bake','fruit','letter','spark','party'].includes(checkpoint)){
+if(['unzip','trace','dish','kitchen','bake','fruit','letter','spark','party'].includes(checkpoint)){
  wake=crewEnd
  pen.position.set(-4.32,.93,-.83)
- if(!['trace','dish','kitchen'].includes(checkpoint)){
+ if(!['unzip','trace','dish','kitchen'].includes(checkpoint)){
    cooking.fill(1);calls.fill(true);mix=1;collect(1)
  }
  if(['fruit','letter','spark','party'].includes(checkpoint)){
