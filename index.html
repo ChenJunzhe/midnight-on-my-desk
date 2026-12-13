@@ -35,16 +35,11 @@ h1{font:600 clamp(20px,3.85vmin,38px)/1.55 "STKaiti","KaiTi","STSong","Songti SC
 .order:nth-child(3):before{animation-delay:-.83s}
 .order:hover,.post:hover{background:radial-gradient(#fff5bf3b,transparent 70%)}
 @keyframes glint{0%,100%{transform:translateY(3px) scale(.4);opacity:.34}50%{transform:translateY(-6px) scale(1.14);opacity:1}}
-dialog{width:min(460px,90vw);max-height:86dvh;padding:34px clamp(25px,7vw,44px) 26px;border:0;background:linear-gradient(90deg,transparent 6%,#ce565343 6% calc(6% + 1px),transparent calc(6% + 1px)),#fff3d1;color:#522d20;box-shadow:0 20px 100px #0b0713a6;transform:rotate(-1deg);border-radius:5px}
-dialog::backdrop{background:#0b081a99;backdrop-filter:blur(6px)}
-dialog h2{font:700 22px "KaiTi",SimSun,serif;overflow-wrap:anywhere}
-.postmark{color:#744936;text-align:right;font:600 13px Georgia,serif;letter-spacing:.13em}
-.postmark span{color:#a7332b;font-size:22px;vertical-align:middle}
-#words{white-space:pre-line;font:19px/36px "STKaiti","KaiTi",serif;background:repeating-linear-gradient(transparent 0 35px,#28658038 35px 36px);overflow-wrap:anywhere;user-select:text;min-height:108px}
-#signed{text-align:right;overflow-wrap:anywhere}
-form{display:flex;gap:14px;align-items:center;justify-content:center;margin-top:28px}
-.primary{border-radius:32px;letter-spacing:.06em;font:600 15px "KaiTi",serif;color:#fff0bf;background:#9b3830;padding:12px 24px}
-#replay{width:40px;height:40px;font-size:23px;border:1px solid #6b382656;border-radius:50%}
+[data-scene=read] #magic{mask-image:linear-gradient(#0007,transparent 24%);opacity:.65}
+[data-scene=read] #shade{background:linear-gradient(transparent 73%,#10091d3a)}
+[data-scene=party] #stage,[data-scene=read] #stage{cursor:pointer}
+.butter:before{width:23%;top:3%;right:18%;animation-duration:1.24s}
+.butter:after{content:'';position:absolute;inset:0;background:radial-gradient(#fff29070,transparent 58%);animation:glint 1.25s ease-in-out infinite}
 @media(max-width:540px){main{bottom:8%}h1{font-size:clamp(16px,4.53vw,21px);letter-spacing:0}nav{gap:6px}}
 @media(max-height:550px){main{bottom:4%}h1{font-size:18px}.round{width:36px;height:36px;padding:8px}}
 
@@ -54,18 +49,13 @@ form{display:flex;gap:14px;align-items:center;justify-content:center;margin-top:
 <div id="shade"></div>
 <canvas id="magic"></canvas><canvas id="blueprint" aria-label="按顺序点击或滑过亮起的数字，把它们连成蛋糕"></canvas>
 <header>
-<nav><button class="round" id="reset" title="回到初始视角" aria-label="回到初始视角" hidden><svg viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5m0 4v5h-5m-4 0H5v-5"/><circle cx="12" cy="12" r="3"/></svg></button>
+<nav>
 <button class="round" id="audio" title="开启音乐" aria-label="开启音乐"><svg viewBox="0 0 24 24"><path d="M4 10v4m4-8v12m4-15v18m4-15v12m4-8v4"/><path class="mute" d="M3 21L21 3"/></svg></button></nav>
 </header>
 <div id="targets"></div>
 <main aria-live="polite">
-<h1 id="caption">「嘘，能帮我把灯关了吗？」</h1>
+<h1 id="caption">「嘘，拉一下小红球，叫醒我吧。」</h1>
 </main>
-<dialog id="letter">
-<div class="postmark"><span>♡</span> 熊仔邮局　·　零点来信</div>
-<h2 id="dear"></h2><p id="words"></p><div id="signed"></div>
-<form method="dialog"><button type="button" id="replay" aria-label="从头再来">↻</button><button class="primary">收好这封信</button></form>
-</dialog>
 <div id="loading">✦　正在翻开作业本…</div>
 <script id="personal">
 // 编辑后运行 node build.cjs 即可更新离线网页。
@@ -2446,17 +2436,17 @@ function createBowl() {
   });
   liner.position.y=.13;
   liner.receiveShadow=true;
-  const label=texture(640,100,(p,w,h)=>{
+  const label=texture(680,100,(p,w,h)=>{
     p.fillStyle='#fff9df';p.fillRect(0,0,w,h);
     p.lineWidth=6;p.strokeStyle='#ee9e5c';p.strokeRect(6,6,w-12,h-12);
     p.fillStyle='#195e62';p.font='bold 78px "Microsoft YaHei", sans-serif';
-    p.textAlign='center';p.fillText('八（2）班',w/2,77);
+    p.textAlign='center';p.fillText('xxx的饭盒',w/2,77);
     for(const x of [62,w-62]){
       p.save();p.translate(x,50);p.rotate(PI/4);p.fillStyle='#f59a4b';
       p.fillRect(-18,-18,36,36);p.restore();
     }
   });
-  const labelPlane=mesh(base,'班级姓名贴',new T.PlaneGeometry(.821,.128),
+  const labelPlane=mesh(base,'饭盒姓名贴',new T.PlaneGeometry(.925,.136),
     new T.MeshStandardMaterial({map:label,roughness:.73}));
   labelPlane.position.set(0,.112,1.638);
   const clip=rigid('橘色饭盒搭扣',enamel,add=>{
@@ -2520,11 +2510,12 @@ function createBowl() {
     }
     p.font='bold 69px "Microsoft YaHei",sans-serif';p.fillStyle='#226563';
     p.textAlign='center';p.fillText('午餐时间',512,264);
-    // A family name can be added later, the label stays unassigned for now.
+    // Repeat the placeholder on the writable strip of the lid.
     p.fillStyle='#fffbea';p.fillRect(293,878,438,93);
     p.lineWidth=5;p.strokeStyle='#e18542';p.strokeRect(293,878,438,93);
     p.fillStyle='#405966';p.font='bold 47px "Microsoft YaHei",sans-serif';
     p.fillText('姓名',371,941);
+    p.fillStyle='#265496';p.font='italic 68px Georgia, serif';p.fillText('xxx',575,934);
     p.lineWidth=3;p.strokeStyle='#405966';p.beginPath();p.moveTo(448,945);p.lineTo(701,945);p.stroke();
   });
   const cols=8,rows=104,idx=[],uv=[],xx=[],zz=[];
@@ -2772,6 +2763,7 @@ function createEggStation(stapler) {
     lip.rotation.set(.55,a,0,'YXZ');
   }
   const egg=group(root,'褐壳鸡蛋');
+  root.userData.egg=egg;
   const shell=mat(0xffbb78), lining=mat(0xffebcc,{side:T.BackSide}), speck=mat(0xad6634);
   // Identical saw-tooth rims mesh along the break. The shell never changes size.
   const halves=[-1,1].map(s=>{
@@ -2815,8 +2807,11 @@ function createEggStation(stapler) {
       walk=amp*sin(PI*u);
       stride=dir*tau*u;
     }
-    stapler.position.copy(home).lerp(pickup,walkIn).lerp(chef,across);
-    stapler.rotation.set(0,.45-.21*walkIn+1.03*across,0);
+    // Only take over from the walking animation once the cart has docked.
+    if(p>0&&p<1){
+      stapler.position.copy(home).lerp(pickup,walkIn).lerp(chef,across);
+      stapler.rotation.set(0,.45-.21*walkIn+1.03*across,0);
+    }
     const hold=e(.164,.2)-e(.927,.965);
     const grip=e(.182,.202)-e(.924,.943);
     const bend=e(.096,.176)-e(.212,.288)+e(.864,.921)-e(.935,.997);
@@ -3051,6 +3046,7 @@ function createForklift() {
     casters.push(turn);
   }
   const sack=group(root);
+  root.userData.sack=sack;
   function sackBody(){
     const rows=[[.001,.01,.01],[.008,.337,.216],[.11,.405,.253],
       [.62,.383,.24],[.81,.328,.174],[.934,.35,.036],[1,.353,.026]];
@@ -3140,18 +3136,17 @@ function createForklift() {
       pad.rotation.z=tilt*2.49;
     });
     // The supply pallet slides round the front of the truck, then into the open clamp.
-    const inbound=ease(stock,0,.65), dock=ease(stock,.55,1);
-    tray.visible=sack.visible=stock>0;
+    const inbound=ease(stock,0,.7), dock=ease(stock,.57,1);
     const rollBack=ease(p,.314,.401), exit=ease(p,.392,.565);
     tray.position.set(9.2-7.1*inbound+7.1*exit,.162+.218*ease(stock,.47,.88)*(1-rollBack),
-      3.59-1.86*dock+1.86*rollBack);
-    const distance=7.1*(inbound-exit)+1.86*(dock-rollBack);
+      3.48-1.75*dock+1.75*rollBack);
+    const distance=7.1*(inbound-exit)+1.75*(dock-rollBack);
     motor.rotation.z=distance/.188;
     for(const caster of casters){
       caster.rotation.y=-PI/2*(ease(stock,.53,.67)-ease(p,.383,.411));
       caster.children[0].rotation.z=distance/.114;
     }
-    tray.visible=stock>0 && exit<1;
+    tray.visible=exit<1;
     if(p<.22){
       sack.position.copy(tray.position);sack.position.y+=.609;
       sack.quaternion.identity();
@@ -3349,6 +3344,18 @@ function createDerrick(){
       cyl(steel,.466*s,-.132,.28*a,.039,.083,.039,PI/2);
     }
   });
+  // The little drawer rolls out and raises the butter above the lunchbox rim.
+  const platform=group(root);
+  rigid(platform,(box,dot)=>{
+    box(blue,0,0,0,1.03,.056,.75);
+    box(cream,0,.026,0,.994,.023,.709);
+    box(orange,0,-.013,.377,.98,.041,.025);
+  });
+  const liftArms=[];
+  for(const side of [-1,1])for(const sign of [-1,1]){
+    const arm=mesh(root,cube,new T.MeshStandardMaterial({color:sign>0?orange:steel}));
+    liftArms.push({arm,side,sign});
+  }
   // The wrapper has a reinforced tab at the left edge, exactly at the pivot.
   const packet=group(root),sleeve=group(packet,.433,-.468,0);
   rigid(sleeve,(box,dot,cyl)=>{
@@ -3361,10 +3368,11 @@ function createDerrick(){
   const flaps=[-1,1].map(s=>{
     const o=group(sleeve,0,0,s*.303);
     rigid(o,(box,dot,cyl)=>{
-      box(cream,0,.204,0,.887,.408,.022);
-      box(blue,0,.204,s*.014,.321,.408,.012);
-      box(orange,0,.303,s*.019,.888,.052,.013);
-      dot(cream,0,.182,s*.022,.082,.079,.012);
+      const h=s>0?.15:.406;
+      box(cream,0,h/2,0,.887,h,.022);
+      box(blue,0,h/2,s*.014,.321,h,.012);
+      box(orange,0,h*.82,s*.019,.888,.032,.013);
+      dot(cream,0,h*.41,s*.022,.055,.044,.012);
     });return o;
   });
   const bar=new T.BoxGeometry(.788,.348,.548,7,5,6),pt=V(),q=V();
@@ -3376,8 +3384,10 @@ function createDerrick(){
   }
   bar.computeVertexNormals();
   const butter=mesh(root,bar,new T.MeshStandardMaterial({color:0xffdc51,roughness:.31}));
+  root.userData.butter=butter;
+  const glint=halo(butter,0,.1,.26,1.68,0xffc248,0);
   const load=V(),hook=V(),anchor=V(),jaw=V(),local=V();
-  const clampHeight=.24+.026+.468;
+  const travelTop=2.784;
   root.userData.tick=(t,unfold=0,stock=0,p=0,retreat=0)=>{
     const slide=ease(unfold,0,.43),raise=ease(unfold,.23,.88),turn=ease(unfold,.49,.96);
     const swing=ease(p,.346,.56)-ease(p,.796,.907);
@@ -3385,9 +3395,23 @@ function createDerrick(){
     const curl=ease(p,.517,.674)-ease(p,.77,.84);
     const close=ease(p,.148,.202)-ease(p,.961,.981);
     const stow=ease(unfold,.674,1);
-    tray.position.set(.85,.24,-3.54+1.75*ease(stock,.16,1));
-    lid.rotation.z=-1.72*ease(stock,0,.29);
-    base.position.set(-2.34+1.08*slide,0,-2.05+.19*slide-1.035*retreat);
+    const out=ease(stock,.16,.66),aside=ease(stock,.42,.72);
+    const reveal=ease(stock,.59,.99);
+    tray.position.set(.85+.84*aside,.24+.21*ease(stock,.32,.65),-3.54+1.57*out);
+    lid.rotation.z=-1.72*(ease(stock,0,.23)-ease(stock,.68,.94));
+    const reach=1.308*reveal;
+    platform.position.copy(tray.position);
+    platform.position.y+=.032+reach;
+    for(const {arm,side,sign} of liftArms){
+      arm.visible=reach>.025;
+      arm.position.copy(tray.position);
+      arm.position.y+=.013+.5*reach;
+      arm.position.z+=side*(.276+sign*.034);
+      arm.rotation.z=sign*Math.atan2(reach,.793);
+      arm.scale.set(Math.hypot(.793,reach),.059,.05);
+    }
+    const clampHeight=platform.position.y+.054+.468;
+    base.position.set(-2.34+1.36*slide,0,-2.05+.19*slide-1.035*retreat);
     shaft.scale.y=Math.max(.001,.24*slide);
     stand.position.y=.24*slide;
     eyes.scale.y=.01+.99*ease(unfold,.13,.39)*(1-.88*Math.pow(Math.max(0,sin(t*2.19)),22));
@@ -3395,12 +3419,14 @@ function createDerrick(){
     mast.rotation.z=PI*.5*raise;
     pivot.set(length*cos(mast.rotation.z),.345+length*sin(mast.rotation.z),0);
     head.position.copy(pivot);
-    head.position.y+=-.181+.53*raise;
+    head.position.y+=-.181+.53*raise+.54*reveal;
     head.position.z=-.55*(1-raise);
     join(link,pivot,head.position,.097);
     head.rotation.x=-PI*.5*(1-turn);
     ruler.position.x=-1.56+2.179*raise;
-    load.set(.417-.761*swing,clampHeight+2.05*hoist,-1.79+1.4*swing);
+    load.set(tray.position.x-.433,clampHeight+(travelTop-clampHeight)*hoist,tray.position.z);
+    load.x+=(-.344-load.x)*swing;
+    load.z+=(-.39-load.z)*swing;
     // Move the trolley along the ruler during tipping so the line stays taut
     // and vertical above the changing centre of the clip's wire handles.
     const dx=load.x-base.position.x+.445*sin(1.166*curl),dz=load.z-base.position.z;
@@ -3421,7 +3447,6 @@ function createDerrick(){
     join(cord,anchor,hook,.016);
     jaws.forEach((o,i)=>o.rotation.z=(i?1:-1)*(.051+.335*(1-close)*stow));
     packet.position.copy(load);
-    packet.position.z=tray.position.z+1.4*swing;
     packet.rotation.z=claw.rotation.z;
     const open=ease(p,.477,.61)-ease(p,.79,.897);
     flaps.forEach((o,i)=>o.rotation.x=(i?1:-1)*open*1.496);
@@ -3432,12 +3457,13 @@ function createDerrick(){
       butter.position.copy(local);
     }else{
       const releaseX=-.344+1.288*cos(1.166)-.276*sin(1.166);
-      const releaseY=clampHeight+2.05-1.288*sin(1.166)-.276*cos(1.166);
+      const releaseY=travelTop-1.288*sin(1.166)-.276*cos(1.166);
       butter.position.set(releaseX*(1-fall),releaseY+(1.02-releaseY)*fall*fall,-.39);
     }
     butter.rotation.z=(slip<1?packet.rotation.z:-1.166)-.69*fall;
     butter.scale.setScalar(1-ease(p,.767,.806));
     butter.visible=p<.806;
+    glint.material.opacity=reveal*(1-ease(p,0,.045))*(.44+.21*sin(t*4));
   };
   root.userData.tick(0);
   return root;
@@ -3795,7 +3821,8 @@ for(let i=0;i<3;i++){
 rope(lamp,[[-.1,.18,0],[-1.1,.12,-.36],[-2.12,.044,-.13],[-2.38,.046,-1.34],[-2.43,.04,-3.4]],.053,0x172131)
 function aimLamp(s,peek){
  // shade joint and elbow are coupled, so the head can lean over the bowl.
- const q=V(1.45,4.28,0).lerp(V(5.33,3.67,2.81),s)
+ // Keep enough space under the rim for a full pull above the open lunchbox.
+ const q=V(1.45,4.28,0).lerp(V(5.35,4.37,2.83),s)
  q.y-=peek*.37
  pivots[0].position.set(0,.67,0)
  pivots[1].position.set(-.74+2.15*s,2.56+1.85*s-.15*peek,.94*s)
@@ -3823,19 +3850,17 @@ dome([[0,-.224],[.47,-.27],[.82,-.48],[1.03,-.71],[1.155,-1.11]],lampInner)
 ring(shade,0,-1.1,0,1.19,.052,gold).rotation.x=PI/2
 sphere(shade,0,-.83,0,.451,.46,.451,bulb)
 const lampGlow=halo(shade,0,-1.24,0,3.6,0xff981f,.86)
-// A sliding brass eyelet on the rim keeps the pull clear of the lunchbox.
-const cordMount=group(shade,1.129,-1.10,.377)
-cordMount.rotation.y=-Math.atan(1/3)
-const cordRail=cylinder(cordMount,0,0,0,.032,1,gold,.032,12)
-cordRail.rotation.z=PI/2
-const lampCord=group(cordMount)
-sphere(lampCord,0,0,0,.08,.068,.08,gold)
-const chain=cylinder(lampCord,0,-.5,0,.011,1,0x794029,.011,8)
+// The cord is fixed to the lower edge of the shade's brass trim.
+const lampCord=group(shade,1.19*cos(.24),-1.14,1.19*sin(.24))
+const silk=new T.MeshStandardMaterial({color:0x794029,emissive:0xffa358,emissiveIntensity:0})
+const chain=cylinder(lampCord,0,-.5,0,.011,1,silk,.011,8)
 const tassel=group(lampCord,0,-1,0)
 const redLacquer=new T.MeshStandardMaterial({color:0xde101c,roughness:.23,emissive:0xa8050e,emissiveIntensity:.24})
 sphere(tassel,0,0,0,.178,.178,.178,redLacquer)
 cylinder(tassel,0,.177,0,.04,.048,gold,.074,20)
 sphere(tassel,-.059,.081,.144,.032,.022,.014,basic(0xffead2)).rotation.z=.44
+const beadGlow=halo(tassel,0,0,0,1.35,0xff4924,0)
+const lineGlow=halo(lampCord,0,-.4,0,.37,0xffcb77,0)
 // Three amber lenses set in the enamel replace the floating thermostat.
 const heatLenses=[-.44,0,.44].map(a=>{
  const mount=group(shade,.436*sin(a),.054,.436*cos(a))
@@ -3847,7 +3872,7 @@ const heatLenses=[-.44,0,.44].map(a=>{
 })
 ao(lamp,0,0,4,3.8)
 const cake=add(scene,createCake(),0,.162,.15);cake.scale.setScalar(1.12);ao(cake,0,0,4.87,4.8,0)
-const clock=group(scene,-1.72,0,-4.74)
+const clock=group(scene,-2.54,0,-4.98)
 clock.rotation.y=.19;clock.scale.setScalar(.77)
 for(let i of [-1,1])cylinder(clock,1.02*i,.12,0,.101,.24,gold)
 box(clock,0,.8,0,2.81,1.21,.89,0xbcc3bb)
@@ -3900,7 +3925,7 @@ const homework=add(scene,createHomework(),.035,.038,.39)
 homework.rotation.y=-.103
 ao(scene,0,.42,10,7.4,.03,.72)
 const doodleSheet=group(scene,0,.234,.24)
-const mug=group(clutter,-3.792,0,-3.89)
+const mug=group(clutter,-4.09,0,-3.89)
 cylinder(mug,0,1.046,0,.618,2.09,0xd3e0e2,.61)
 cylinder(mug,0,2.098,0,.586,.02,0x282737)
 ring(mug,0,2.11,0,.605,.035,0xddecdf).rotation.x=PI/2
@@ -4093,13 +4118,13 @@ function onSheet(x,y){
 }
 function work(dt){
  const a=seq(wake,.9,1.93),b=seq(wake,9.49,1.86),c=seq(wake,.53,1.29)
- const walkBack=mode==='ready'?seq(age,.16,1.18):['letter','spark','midnight','wish','party'].includes(mode)?1:0
- const on=mode==='party'||mode==='wish'||mode==='midnight'
+ const walkBack=mode==='ready'?seq(age,.16,1.18):['letter','spark','midnight','wish','party','read'].includes(mode)?1:0
+ const on=mode==='party'||mode==='wish'||mode==='midnight'||mode==='read'
  const beat=mode==='party'?Math.abs(sin(time*5.1)):0
  const [e,f,u]=cooking
  const jump=v=>sin(v*PI)
  // The very same objects from the unlit desk unfold. No set swap.
- const stepIn=(mode==='kitchen'?seq(age,.48,1.24):beforeKitchen()?0:1)*(1-walkBack)
+ const stepIn=(mode==='kitchen'?seq(age,.7,1.57):beforeKitchen()?0:1)*(1-walkBack)
  const buddy=(seq(wake,11.59,1.76)+2*stepIn)/3
  stapler.userData.tick(time,a)
  stapler.position.set(-4.33+1.8*buddy,.054+.186*buddy+.156*beat+.34*Math.abs(sin(PI*buddy*3)),.73-.35*buddy)
@@ -4119,7 +4144,7 @@ function work(dt){
  pouch.position.lerp(V(2.48,2.33,-.68),delivery)
  // Give the star a clear route off the book and return for the birthday wish.
  const aside=mode==='ready'?seq(age,6,2.4):walkBack
- pouch.position.x+=3.06*aside
+ pouch.position.x+=3.06*aside+.94*(mode==='dish'?seq(age,4.4,2.7):mode==='kitchen'?1:mode==='mix'?1-seq(age,0,1.3):0)
  pouch.position.y+=.42*sin(PI*aside)+.14*aside
  pouch.rotation.set(.07*b*(1-delivery),(.414-.8*b)*(1-delivery),.087*sin(time*2.76)*b*(1-delivery)-.17*aside)
  if(mode==='unzip'){
@@ -4136,8 +4161,11 @@ function work(dt){
  lamp.rotation.y=-.163*c*(1-bake)
  aimLamp(bake,beat)
  const heat=jump(u)*.39+bake*ovenPower
- key.intensity=1.1+light*57-15*bake
+ const dark=mode==='start'?1:mode==='wake'?1-seq(age,.12,.59):0
+ key.intensity=(1.1+light*57-15*bake)*(1-.91*dark)
  ambient.intensity=.36+light*.254;fill.intensity=.45+light*6.6;backlight.intensity=2+light*4
+ ambient.intensity*=1-.29*dark;fill.intensity*=1-.78*dark;backlight.intensity*=1-.88*dark
+ rim.intensity=1.05+.29*dark
  steamLight.intensity=heat*1.25+beat*2
  if(mode==='paper'){
    const edge=paperStart-pageTravel*pulledAt(age)
@@ -4258,28 +4286,30 @@ function finishMontage(){
  wake=crewEnd
  panel('长尾夹','「给自己画个蛋糕吧，我们去搬纸！」')
 }
+const stockReady=3.42
 function animateCrew(t){
  const atHome=beforeKitchen()
- const stocking=atHome?0:mode==='kitchen'?seq(age,.73,1.54):1
+ // Each cart eases along its own route. Keep their shared clock linear.
+ const stocking=atHome?0:mode==='kitchen'?clamp((age-.34)/(stockReady-.34)):1
  const clear=mode==='mix'?seq(age,.02,1.42):mode==='kitchen'||atHome?0:1
  const [e,f,u]=cooking, deploy=seq(wake,3.79,1.84)
  const hoist=seq(wake,6.54,2.09)
  forklift.userData.tick(t,deploy,stocking,f)
  forklift.position.x=2.95*clear
  // The crane folds back after it has recovered its empty butter wrapper.
- derrick.userData.tick(t,hoist*(1-clear),stocking*(1-clear),u,seq(wake,11.58,1.51)*(1-stocking))
+ derrick.userData.tick(t,hoist*(1-clear),stocking*(1-clear),u,seq(wake,11.58,1.51)*(1-smooth(stocking)))
  // An eraser gets wheels and carries the egg carton. Shells go back on the same cart.
- const wheels=seq(wake,10.1,1.13),roll=stocking*(1-clear)
- const x=-7.88+5.82*roll, z=1.8+.39*sin(PI*roll)
+ const wheels=seq(wake,10.1,1.13),roll=seq(stocking,.057,.86)*(1-clear)
+ const x=-9.6+7.54*roll, z=1.8+.39*sin(PI*roll)
  const y=.099+.122*wheels+.245*seq(roll,.5,.38)
- eraser.position.set(x+2.14*(1-wheels),y,z+1.35*(1-wheels))
+ eraser.position.set(x+3.86*(1-wheels),y,z+1.35*(1-wheels))
  eraser.rotation.y=-.18*sin(roll*PI)
  bogies.forEach((g,i)=>{
    g.rotation.z=-x/.124;g.position.z=(i%2?1:-1)*(.21+.127*wheels)
    g.position.y=-.102*wheels;g.visible=wheels>.01;g.scale.setScalar(.41+.59*wheels)
  })
  bumper.visible=wheels>.2
- eggCrew.visible=stocking>0&&clear<1
+ eggCrew.visible=wheels===1
  eggCrew.position.set(x+2.06,y-.096,z-1.8)
  if(eggCrew.visible)eggCrew.userData.tick(t,e)
  const flash=[
@@ -4665,18 +4695,30 @@ function constructionPrint(source,ink){
  })
 }
 
-// Coordinates for the two leaves of a desktop tent. The rear edge moves
-// toward the pencil first, then the pair of clips drag the tent into place.
+// The spring clips first stand the sheet up for inspection. They then close
+// its two leaves together and lower it, printed side up, at the near edge of
+// the desk. Wait for the lunchbox to pass before pulling it back into reach.
+const planDuration=6.82
 function chartPose(t,park){
  const raise=seq(t,1.35,1.48)
  const place=seq(t,2.43,1.09)
- const pitch=1.403*raise+.031*sin(PI*seq(t,2.82,.37))
- const depth=.5*paperDepth*cos(pitch)
- const height=.5*paperDepth*sin(pitch)
- const x=-1.56*place-1.72*park
- const z=paperEnd+depth+.93*raise-1.02*place-.09*park
- const yaw=.103*place+.34*park
- return {raise,place,pitch,depth,height,x,z,yaw}
+ const carry=seq(t,4.31,2.39)
+ const pinch=seq(t,4.23,.86),lower=seq(t,5.05,1.54)
+ const stand=1.403*raise+.031*sin(PI*seq(t,2.82,.37))
+ // A hairline gap at the ridge keeps the two leaves from coinciding.
+ const closed=PI/2-.004, tilt=.128
+ const pitch=stand+(closed-1.403)*pinch-(closed-tilt)*lower
+ const back=pitch+(PI-2*tilt-.017)*lower
+ const length=paperDepth*.5
+ const frontZ=length*cos(pitch), rearZ=-length*cos(back)
+ const ridgeZ=-(frontZ+rearZ)/2
+ const height=length*sin(back),depth=frontZ+ridgeZ
+ // Pull across the front edge into the space the lunchbox just vacated.
+ // The central lane stays clear for the food carts and the candle lift.
+ const x=.109*place+.19*carry+3.59*park
+ const z=.24+1.27*raise+.134*place+6.146*carry-2.41*park
+ const yaw=.062*place-.115*carry-.017*park
+ return {raise,place,pitch,back,depth,height,ridgeZ,x,z,yaw,carry,lower,pinch}
 }
 function foldingChart(face,shadow,nx,nz,fromTrace){
  const ink=blueprint.ink()
@@ -4713,9 +4755,9 @@ function foldingChart(face,shadow,nx,nz,fromTrace){
  const pad=ao(scene,0,0,4.81,1.77,.23,.62)
  let lastT=-1,lastPark=-1
  return function pose(){
-   const t=mode==='plan'?age:4.86
-   const park=mode==='plan'?0:mode==='dish'?seq(age,.31,1.66):1
-   const {raise,place,pitch,depth,height,x,z,yaw}=chartPose(t,park)
+   const t=mode==='plan'?age:planDuration
+   const park=mode==='plan'?0:mode==='dish'?seq(age,4.78,2.35):1
+   const {raise,place,pitch,back,depth,height,ridgeZ,x,z,yaw,carry,lower,pinch}=chartPose(t,park)
    if(slide)slide(t)
    if(!slide&&face.material.map!==print){
      face.material.map=print
@@ -4726,16 +4768,19 @@ function foldingChart(face,shadow,nx,nz,fromTrace){
      face.material.needsUpdate=true
    }
    const roll=seq(t,1.02,1.18)
-   const base=.234+.062*sin(PI*place)
+   const floorAt=p=>.028+.206*(1-seq(p,2.78,.59))
+   const base=floorAt(z-depth)+.062*sin(PI*place)+.079*sin(PI*carry)+.042*sin(PI*park)
    const moving=seq(t,.13,.86)
    if(lastT!==t||lastPark!==park){
      lastT=t;lastPark=park
      doodleSheet.position.set(x,base,z)
      doodleSheet.rotation.y=yaw
+     face.material.emissiveIntensity=1-.57*lower
      shadow.material.opacity=.24*(1-roll)
      shadow.visible=roll<1
      pad.visible=raise>.02
-     pad.position.set(x,.229,z);pad.rotation.order='YXZ';pad.rotation.y=yaw
+     pad.position.set(x,floorAt(z)-.006,z);pad.rotation.order='YXZ';pad.rotation.y=yaw
+     pad.scale.z=1.77+2.21*lower
      pad.material.opacity=.55*raise
      // Curl the wide margins like two scrolls. The middle crease rises by
      // exactly as much as the projected depth contracts, keeping the feet down.
@@ -4749,10 +4794,13 @@ function foldingChart(face,shadow,nx,nz,fromTrace){
        const lateral=curvature?Math.sign(u)*(Math.min(Math.abs(u),seam)+sin(angle)/curvature):u
        const curl=curvature?(1-cos(angle))/curvature:0
        for(let j=0;j<=nz;j++){
-         const v=j*2/nz-1, ridge=1-Math.abs(v)
-         const bend=curl*(1-raise*Math.exp(-Math.abs(v)*7))
-         const y=height*ridge+bend*cos(pitch)
-         const d=depth*v+Math.sign(v)*bend*sin(pitch)
+         const v=j*2/nz-1, tilt=v<0?back:pitch
+         const bend=curl*(1-raise*Math.exp(-Math.abs(v)*7))*(1-.34*lower)
+         // Preserve the length of both halves through the fold. Compress
+         // the underside of the roll only where it meets the wooden desk.
+         const leafY=height-.5*paperDepth*Math.abs(v)*sin(tilt)
+         const y=leafY+Math.max(-.93*leafY,bend*cos(tilt))
+         const d=ridgeZ+.5*paperDepth*v*cos(tilt)+Math.sign(v)*bend*sin(tilt)
          pos.setXYZ(j*(nx+1)+i,lateral,y,d)
        }
      }
@@ -4764,15 +4812,17 @@ function foldingChart(face,shadow,nx,nz,fromTrace){
      const sign=i?1:-1
      const around=seq(t,2.15+i*.12,.95)
      const edge=(i?1.65:2.06)*(1-moving)+1.34*moving
-     const side=edge+.89*sin(around*PI)+.52*around
-     const distance=.73*moving+1.89*around+1.94*place+1.49*park
-     const walk=sin(PI*moving)+sin(PI*around)+sin(PI*place)+sin(PI*park)
-     const loc=V(sign*side,0,depth*(2*around-1)+(.82-.23*park)*around)
+     const grip=seq(t,3.93,.64)
+     const side=edge+.89*sin(around*PI)+.52*around+.145*grip
+     const distance=.73*moving+1.89*around+1.94*place-6.146*carry+Math.hypot(3.59,2.41)*park
+     const walk=sin(PI*moving)+sin(PI*around)+sin(PI*place)+sin(PI*grip)+sin(PI*carry)+sin(PI*park)
+     const loc=V(sign*side,0,depth*(2*around-1)+.82*around-.96*grip)
      clip.position.copy(doodleSheet.localToWorld(loc))
-     clip.rotation.y=yaw-sign*(.19*around+.63*sin(PI*around))
-     const ground=.219*(1-seq(-clip.position.x,2.97,.53))
-     clip.userData.tick({time,awake:1,grip:1-sin(PI*moving)-.87*sin(PI*around),
-       travel:pageTravel+distance,effort:Math.min(1,walk),ground:ground-base})
+     clip.rotation.y=yaw-sign*(.19*around+.63*sin(PI*around)+1.12*grip)
+     const ground=floorAt(clip.position.z)-.015
+     clip.position.y+=.082*pinch+.017*lower
+     clip.userData.tick({time,awake:1,grip:1-sin(PI*moving)-.87*sin(PI*around)-.92*sin(PI*grip),
+       travel:pageTravel+distance,effort:Math.min(1,walk),ground:ground-clip.position.y})
    })
  }
 }
@@ -4780,14 +4830,18 @@ function foldingChart(face,shadow,nx,nz,fromTrace){
 function planShot(){
  const {x,z,yaw,height,depth,raise,place}=chartPose(age,0)
  const top=seq(age,0,1.13)
- return shot(x,.25+.52*height,z+depth*.56*top,
+ const inspect=shot(x,.25+.52*height,z+depth*.56*top,
    7.36-1.37*top-1.18*place,6.54-1.43*top-1.32*place,
    1.37-1.14*raise,yaw+.09*sin(PI*raise))
+ const wide=shot(2.17,.62,5.55,9.74,6.6,.69,.026)
+ const follow=seq(age,4.07,2.46)
+ return inspect.map((v,i)=>v.lerp(wide[i],follow))
 }
 function advancePlan(dt){
  cueList(dt,[[.22,'draw'],[.98,'click'],[1.35,'tug','「卷好两边，一起把图纸立起来！」'],
-   [2.41,'gear'],[3.4,'click','「草莓七颗，蜡烛一支，照着做！」']])
- if(age>=4.86)change('dish')
+   [2.41,'gear'],[3.4,'click','「草莓七颗，蜡烛一支，照着做！」'],
+   [4.48,'tug','「图纸放前面，给饭盒让个道！」'],[5.8,'tug']])
+ if(age>=planDuration)change('dish')
 }
 
 </script><script>
@@ -4868,7 +4922,7 @@ function createBearer(sign){
      put(0xffffff,.073*s+.008*inward-.011,.019,.044,.01,.013,.005)
    }
  })
- // Each pair shares one mesh, with a separately posed copy for the far limb.
+ // Pose each side independently while sharing the shoe and glove meshes.
  const shoe=piece(root,put=>{
    put(dark,0,.023,.023,.146,.046,.218,.021)
    put(stripe,0,.058,.028,.073,.054,.111)
@@ -4882,7 +4936,7 @@ function createBearer(sign){
    for(const i of [-1,0,1])put(white,inward*.041,-.016,.043*i,.031,.049,.028)
  })
  const limbs=sides.map((s,i)=>({s,foot:i?add(root,shoe.clone()):shoe,
-   hand:i?add(root,glove.clone()):glove,hip:V(),shoulder:V(),elbow:V(),target:V()}))
+   hand:i?add(root,glove.clone()):glove,hip:V(),shoulder:V(),elbow:V()}))
  const links=new T.InstancedMesh(new T.CylinderGeometry(1,1,1,12),
    new T.MeshStandardMaterial({roughness:.32,metalness:.27}),12)
  links.frustumCulled=false;links.castShadow=true;root.add(links)
@@ -4897,14 +4951,18 @@ function createBearer(sign){
    links.setMatrixAt(links.count++,mat)
  }
  const shadow=ao(root,0,0,1.04,1.64,.006,.66)
- const ankle=V(),wrist=V(),joint=V()
+ const ankle=V(),wrist=V(),joint=V(),armFrame=new T.Quaternion()
  root.userData.tick=({time=0,awake=0,grip=0,handle=.2,distance=0,effort=0}={})=>{
    const rise=smooth(clamp((awake-.16)/.7)), pop=smooth(clamp((awake-.41)/.46))
    const see=smooth(clamp(awake/.31)),hold=clamp(grip),walk=pop*clamp(effort)
    const stride=distance*tau/.63+(lemon?0:PI),hop=Math.abs(sin(stride))*walk
    const load=hold*clamp((handle-.33)/.87)
+   const facing=inward*(.14*rise+1.02*hold)
    barrel.rotation.set(-PI/2*(1-rise)+.086*sin(PI*rise),
-      inward*(.14*rise+.29*hold),sign*(.046*walk*sin(stride)-load*.091))
+      facing,sign*(.046*walk*sin(stride)-load*.091))
+   // Both shoulders turn towards the box. The extra wrist turn puts the
+   // fingers along the handle, then unwinds as the bearers step away.
+   armFrame.setFromAxisAngle(axis,facing*(1-hold)+inward*PI/2*hold)
    barrel.position.set(0,.117*(1-rise)+.222*pop+.11*sin(PI*rise)+.033*hop+
       .004*pop*sin(4*time+sign)+.047*load,.432*(1-rise))
    face.visible=see>0;face.scale.setScalar(Math.max(.001,see))
@@ -4912,30 +4970,38 @@ function createBearer(sign){
    eyes.scale.y=Math.max(.047,1-.965*Math.max(0,cos(time*2.45+sign))**82-.24*load)
    shadow.scale.set(.95,1.78-.92*rise,1)
    links.count=0;links.visible=pop>0
-   for(const {s,foot,hand,hip,shoulder,elbow,target} of limbs){
+   for(const {s,foot,hand,hip,shoulder,elbow} of limbs){
      foot.visible=hand.visible=pop>0
      if(!pop)continue
      hip.set(s*.103,.027,0).applyQuaternion(barrel.quaternion).add(barrel.position)
      const up=walk*Math.max(0,s*sin(stride))
-     foot.position.set(s*.107,.083*up,s*.111*cos(stride)*walk).lerp(hip,1-pop)
-     foot.rotation.set(-.18*up,.13*s,0);foot.scale.setScalar(pop)
+     foot.position.set(s*.107,.083*up,s*.111*cos(stride)*walk)
+       .applyAxisAngle(axis,facing).lerp(hip,1-pop)
+     foot.rotation.set(-.18*up,facing+.13*s,0);foot.scale.setScalar(pop)
      ankle.copy(foot.position);ankle.y+=.104*pop
      link(hip,ankle,.031*pop,metal)
      link(hip,joint.lerpVectors(hip,ankle,.47),.042*pop,dark)
-     shoulder.set(inward*.133,.326,s*.081).applyQuaternion(barrel.quaternion).add(barrel.position)
-     target.set(inward*.318,handle,s*.195)
-     hand.position.set(inward*.203,.319+.031*s*cos(stride)*walk,s*.187)
-       .lerp(target,hold).lerp(shoulder,1-pop)
+     shoulder.set(s*.194,.338,0).applyQuaternion(barrel.quaternion).add(barrel.position)
+     // The relaxed gloves hang below the side hinges. Each arm swings in
+     // opposition to its own foot and reaches forward in a shallow arc.
+     const free=1-hold, swing=-s*walk*cos(stride)
+     const rest=.296+.011*s*sin(time*2.8+sign)+.029*Math.abs(swing)
+     hand.position.set((s*.286+.018*inward)*free+s*.195*hold,
+       rest*free+handle*hold+.071*sin(PI*hold),
+       (.012+.125*swing)*free+.318*hold)
+       .applyQuaternion(armFrame).lerp(shoulder,1-pop)
+     hand.rotation.set(.21*swing*free,inward*1.26*free,-inward*PI/2*free,'YXZ')
      hand.scale.setScalar(pop)
-     wrist.set(-inward*.083,-.057,0).multiplyScalar(pop).add(hand.position)
+     wrist.set(-inward*.083,-.057,0).applyQuaternion(hand.quaternion)
+       .multiplyScalar(pop).add(hand.position)
      elbow.lerpVectors(shoulder,wrist,.49)
-     elbow.x+=inward*.019*pop
-     elbow.y-=(.042+.058*hold)*pop
-     elbow.z+=s*(.082+.027*load)*pop
+     joint.set(s*(.049+.034*hold+.027*load),-.016-.084*hold,-.049+.068*hold)
+       .applyQuaternion(armFrame)
+     elbow.addScaledVector(joint,pop)
      link(shoulder,elbow,.034*pop,dark)
      link(elbow,wrist,.029*pop,metal)
      link(elbow,joint.lerpVectors(elbow,wrist,.39),.038*pop,stripe)
-     joint.copy(elbow);joint.z+=s*.042*pop
+     joint.set(s*.042*pop,0,0).applyQuaternion(armFrame).add(elbow)
      link(elbow,joint,.041*pop,brass)
    }
    if(pop){links.instanceMatrix.needsUpdate=links.instanceColor.needsUpdate=true}
@@ -5344,7 +5410,7 @@ function courierShot(){
    4.35+2.56*enter-1.43*close,4.08+1.93*enter-.56*close,.495-.141*enter,parkYaw+.4-.84*enter-.19*close)
 }
 function transport(){
- const t=mode==='ready'?age:['letter','spark','midnight','wish','party'].includes(mode)?deliveryEnd:0
+ const t=mode==='ready'?age:['letter','spark','midnight','wish','party','read'].includes(mode)?deliveryEnd:0
  runner.position.copy(drive(t))
  runner.rotation.y=parkYaw
  carShadow.position.copy(runner.position);carShadow.position.y+=.005
@@ -5370,7 +5436,7 @@ function advanceCourier(dt){
 // The transparent touch target tracks the centre of the lacquered pull.
 let setting=0, temperature=25, ovenPower=0, chainOffset=0, ovenFinish=0, cordPointer=null, tugAt=-2
 const cordPos=()=>tassel.getWorldPosition(V())
-const cordTravel=.56
+const cordTravel=.42
 const heatLevels=[25,80,135,180]
 let releasePhase=0
 function setupCord(){
@@ -5424,18 +5490,22 @@ function animateLamp(reach,heat){
  const phase=releasePhase+since/.46
  const pull=cordPointer?chainOffset:phase<1?sin(PI*phase):0
  const length=1.02+cordTravel*pull
- const extension=.095+.768*reach
- cordRail.scale.y=extension
- cordRail.position.x=extension/2
- lampCord.position.x=extension
  // The mounting point follows the shade, but the line always obeys gravity.
- cordMount.getWorldQuaternion(lampCord.quaternion).invert()
+ shade.getWorldQuaternion(lampCord.quaternion).invert()
  chain.scale.y=length
  chain.position.y=-length/2
  tassel.position.y=-length
  const active=mode==='bake'||mode==='unmold'
  const power=active?ovenPower*reach:0
- redLacquer.emissiveIntensity=.24+(active&&setting<3?reach*(.49+.26*sin(time*5)):0)
+ const waiting=mode==='start'?1:mode==='wake'?1-seq(age,.04,.45):0
+ const glimmer=waiting*(.5+.5*sin(time*2.78-.25))
+ const drop=(time*.44+.35)%1
+ silk.emissiveIntensity=.19*waiting+.45*glimmer
+ lineGlow.position.y=-length*drop
+ lineGlow.material.opacity=waiting*.48*sin(PI*drop)**2
+ beadGlow.material.opacity=.23*waiting+.46*glimmer
+ beadGlow.scale.setScalar(1.16+.37*glimmer)
+ redLacquer.emissiveIntensity=.24+.56*waiting+.72*glimmer+(active&&setting<3?reach*(.49+.26*sin(time*5)):0)
  heatLenses.forEach(({glass,glow},i)=>{
    const on=active&&i<setting?reach:0
    const warm=seq(temperature,heatLevels[i],heatLevels[i+1]-heatLevels[i])
@@ -5462,7 +5532,7 @@ function advanceOven(dt){
 }
 function heatShot(){
  const lifted=seq(temperature,118,62)
- return shot(-.17+.19*lifted,1.61,.44,7.34-1.66*lifted,6.73-.76*lifted,.39+.15*lifted,.034)
+ return shot(-.17+.19*lifted,2.09,.44,7.34-1.66*lifted,6.83-.19*lifted,.39+.15*lifted,.034)
 }
 
 // The player indexes a turntable. The compass can only reach one fixed landing
@@ -5511,6 +5581,145 @@ function carousel(){
    o.material.color.setHex(i===Math.floor(berries)?0xffdc4a:0xfffaec)
    o.scale.setScalar(i===Math.floor(berries)?1.18+.19*pulse:1)
  })
+}
+
+</script><script>
+// A folded sheet, held by the bear throughout. All six panels share the
+// same printed paper. Two side flaps and the horizontal crease have real pivots.
+function makeLetterPaper(body,mail,seal){
+ const flap=group(mail,0,.372,.023)
+ const triangle=new T.Shape()
+ triangle.moveTo(-.572,0);triangle.lineTo(.572,0);triangle.lineTo(0,-.461);triangle.closePath()
+ mesh(flap,new T.ShapeGeometry(triangle),new T.MeshStandardMaterial({color:0xffdfa4,side:T.DoubleSide,roughness:.94}))
+ const edge=0xd5965d
+ for(const sign of [-1,1])rod(flap,V(sign*.572,0,.005),V(0,-.461,.005),.0037,edge,6)
+ seal.position.set(0,-.417,.02);flap.add(seal)
+ const card=group(body)
+ card.visible=false
+ card.name='打开的生日信'
+ const w=1536,h=912
+ const map=texture(w,h,()=>{})
+ const pen=map.image.getContext('2d')
+ const paper=new T.MeshStandardMaterial({map,roughness:.99,emissiveMap:map,emissive:0xfff8ed,emissiveIntensity:.69,color:0x888586})
+ const back=new T.MeshStandardMaterial({color:0xffebbc,side:T.BackSide,roughness:1})
+ const top=group(card),wings=[]
+ const span=2.348,halfH=.694
+ for(const row of [0,1]){
+   const level=row?top:card
+   for(const side of [-1,0,1]){
+     const part=group(level,side*span/4)
+     const width=side?span/4:span/2
+     const g=new T.PlaneGeometry(width,halfH)
+     g.translate(side*width/2,(row?1:-1)*halfH/2,0)
+     const uv=g.getAttribute('uv')
+     for(let i=0;i<uv.count;i++)
+       uv.setXY(i,uv.getX(i)*width/span+(side<0?0:side>0?.75:.25),uv.getY(i)*.5+row*.5)
+     mesh(part,g,paper)
+     mesh(part,g,back)
+     if(side)wings.push({part,side})
+   }
+ }
+ const api={lines:[],pages:0,index:0}
+ const font=(size,bold=false)=>(bold?'bold ':'')+size+'px "STKaiti","KaiTi","STSong","Songti SC",serif'
+ function write(str,x,y,size,col,maxWidth,align='left',bold=false){
+   pen.font=font(size,bold);pen.fillStyle=col;pen.textAlign=align
+   pen.fillText(str,x,y,maxWidth)
+ }
+ function wrap(str,size,limit){
+   pen.font=font(size)
+   const lines=[]
+   for(const para of str.replace(/\r/g,'').split('\n')){
+     let row=''
+     for(const ch of para){
+       if(row&&pen.measureText(row+ch).width>limit){lines.push(row);row=''}
+       row+=ch
+     }
+     lines.push(row)
+   }
+   return lines
+ }
+ let sheets=[]
+ function paint(){
+   const i=api.index, page=sheets[i]
+   pen.fillStyle='#fff5d9';pen.fillRect(0,0,w,h)
+   const rule=(x,y,a,b,c)=>{pen.fillStyle=c;pen.fillRect(x,y,a,b)}
+   for(const x of [31,w-42])for(let y=32;y<h-27;y+=46){
+     rule(x,y,11,30,(y-32)%92?'#b95545':'#4b8082')
+   }
+   for(let y=349;y<=709;y+=116)rule(93,y,w-186,2,'#9cbdc1')
+   rule(114,34,2,844,'#efb49e')
+   for(const x of [w*.25,w*.75]){
+     const g=pen.createLinearGradient(x-27,0,x+23,0)
+     g.addColorStop(0,'#75411700');g.addColorStop(.48,'#7541171b')
+     g.addColorStop(.52,'#ffffff88');g.addColorStop(1,'#ffffff00')
+     pen.fillStyle=g;pen.fillRect(x-27,0,50,h)
+   }
+   rule(40,h/2-1,w-80,3,'#9e70462b')
+   write('给'+gift.name+'：',151,177,72,'#684034',w-540,'left',true)
+   // A circular ink postmark with a little paw print.
+   pen.save();pen.translate(w-222,132);pen.rotate(-.15)
+   pen.strokeStyle='#b34a3f';pen.lineWidth=4
+   for(const radius of [91,81]){pen.beginPath();pen.arc(0,0,radius,0,tau);pen.stroke()}
+   for(const [x,y,r] of [[-37,-28,10],[-13,-43,11],[13,-43,11],[37,-28,10],[0,-8,22]]){
+     pen.beginPath();pen.arc(x,y,r,0,tau);pen.fillStyle='#b34a3f';pen.fill()
+   }
+   write('00:00',0,52,39,'#a03b3e',121,'center',true);pen.restore()
+   page.forEach((line,j)=>write(line,162,328+j*116,73,'#213e57',1212))
+   if(i===api.pages-1)write('—— '+gift.from,w-133,821,56,'#784131',w-455,'right')
+   if(api.pages>1)write((i?'‹  ':'')+(i+1)+' / '+api.pages+(i+1<api.pages?'  ›':''),146,821,43,'#945843',240)
+   map.needsUpdate=true
+ }
+ let turned=-2,dir=1
+ api.prepare=()=>{
+   api.lines=wrap(gift.letter,73,1212)
+   for(let i=0;i<api.lines.length;i+=4)sheets.push(api.lines.slice(i,i+4))
+   api.pages=sheets.length
+   paint()
+ }
+ api.turn=step=>{
+   if(mode!=='read'||age<2.91||age-turned<.43)return
+   const next=api.index+step
+   if(next<0||next>=api.pages)return
+   api.index=next;turned=age;dir=step;music.play('draw')
+ }
+ api.animate=(t,letter,left,right)=>{
+   const open=seq(t,.04,.69)
+   flap.rotation.x=PI*open
+   card.visible=t>.39
+   if(!card.visible)return
+   const draw=seq(t,.52,.98),out=seq(t,1.24,.65),land=seq(t,1.44,.63)
+   // Loosen the flap, lift the folded paper clear and lower the empty envelope.
+   const origin=letter.position.clone()
+   const pose=letter.quaternion.clone()
+   letter.position.lerp(V(.26,.075,1.88),land)
+   letter.rotation.x-=1.483*land;letter.rotation.z-=.18*land
+   card.position.copy(origin).add(V(0,.31+.873*draw,-.021+.74*out))
+   card.position.lerp(V(0,.837,1.627),out)
+   card.quaternion.copy(pose).slerp(new T.Quaternion(),out)
+   const unfold=seq(t,1.71,.62),fan=seq(t,2.14,.71)
+   top.rotation.x=PI*(1-unfold)
+   top.position.z=-.021*(1-unfold)
+   for(const {part,side} of wings){
+     part.rotation.y=-side*(PI-.025)*(1-fan)
+     part.position.z=.015*(1-fan)
+   }
+   // The paws follow the pinched corners, then support the outer edges.
+   const lift=seq(t,.35,.31)
+   right.lerp(V(.471,.984+draw*.853,1.14+.71*out),lift)
+   for(const [paw,side] of [[left,-1],[right,1]]){
+     const edge=span/4*(1+Math.max(0,-cos(PI*fan)))
+     paw.lerp(V(side*(edge-.021),.632+.114*fan,1.698),seq(t,side<0?1.5:1.29,.63))
+   }
+   const f=seq(t-turned,0,.4)
+   if(f>=.5&&api.shown!==api.index){paint();api.shown=api.index}
+   card.rotation.y+=dir*.28*sin(f*PI)
+   card.rotation.x=-.084*out
+ }
+ return api
+}
+function readingShot(){
+ const pull=seq(age,1.31,1.56)
+ return shot(3.56,1.36-.2*pull,.45+.45*pull,3.52-.84*pull,3.44-.76*pull,.146-.056*pull,.022*(1-pull))
 }
 
 </script><script>
@@ -5593,7 +5802,7 @@ function makePostBear(){
  padBoard.rotation.x=.14
  box(padBoard,0,0,0,1.39,.06,.87,0xb77546)
  for(let s of [-1,1])box(seat,.61*s,1.178,.533,.079,.364,.11,0x994d2f)
- // Airmail stationery. Tiny ink curves grow directly below the moving nib.
+ // The handwritten draft is deliberately anonymous, even in a custom game.
  const letter=group(body)
  letter.name='小熊手里的信'
  const inkMap=texture(576,384,(p,w,h)=>{
@@ -5601,8 +5810,7 @@ function makePostBear(){
    for(let y=115;y<h-26;y+=45){
      p.fillStyle='#6c9f9f80';p.fillRect(33,y,w-66,2)
    }
-   print(p,'给今天的寿星',45,70,32,'#703829','KaiTi','bold')
-   print(p,'♥',492,73,43,'#b42f3e')
+   print(p,'xxx',53,68,51,'#703829','Georgia','bold')
  })
  const inkPen=inkMap.image.getContext('2d')
  const written=page(letter,inkMap,0,0,.012,1.152,.768,false)
@@ -5619,17 +5827,17 @@ function makePostBear(){
    }
    p.lineWidth=4;p.strokeStyle='#c48752'
    p.beginPath();p.moveTo(0,h-22);p.lineTo(w/2,166);p.lineTo(w,h-22);p.stroke()
-   p.fillStyle='#ffdfa4'
-   p.beginPath();p.moveTo(0,21);p.lineTo(w/2,306);p.lineTo(w,21);p.fill();p.stroke()
    print(p,'♡',619,426,66,'#a74234','Georgia','bold')
  })
  page(mail,envelope,0,0,.018,1.152,.768,false)
- cylinder(mail,0,-.041,.033,.124,.047,0xb7242b).rotation.x=PI/2
+ const waxSeal=group(mail)
+ cylinder(waxSeal,0,0,0,.124,.047,0xb7242b).rotation.x=PI/2
  const seal=texture(128,128,p=>{p.textAlign='center';print(p,'♥',64,97,94,'#ffcd80')})
- const heart=page(mail,seal,0,-.041,.058,.213,.213,false)
+ const heart=page(waxSeal,seal,0,0,.025,.213,.213,false)
  heart.material.transparent=true
  box(letter,0,0,0,1.15,.765,.023,0xffeac2)
  const glow=halo(letter,0,-.035,.081,2.35,0xffbd45,0)
+ const note=makeLetterPaper(body,mail,waxSeal)
  const pencil=group(body)
  // The tiny red pencil comes to rest next to the ear after signing.
  cylinder(pencil,0,.6,0,.054,.863,0xc43128,.054,6)
@@ -5643,9 +5851,11 @@ function makePostBear(){
  const seatAngle=new T.Quaternion().setFromEuler(new T.Euler(.14-PI/2,0,0))
  const offerAngle=new T.Quaternion()
  let lastMark=-1
- function mark(u){
-   const line=Math.floor(u*6),x=(u*6)%1
-   return [66+408*x+8*sin(301*x),106+45*line+9*sin(157*x)+8*sin(49*x)]
+ function mark(i){
+   const line=Math.floor(i/180),j=Math.floor(i/12)%15,s=i%12
+   const x=52+28*j+10*Math.floor(j/3),y=109+45*line+1.8*sin(j*27+line)
+   const f=(s%6)/5
+   return [x+16*f,y-18*(s<6?1-f:f)]
  }
  function scribble(u){
    const count=Math.floor(1080*u)
@@ -5653,13 +5863,13 @@ function makePostBear(){
      inkPen.lineWidth=3;inkPen.strokeStyle='#345179'
      inkPen.beginPath()
      for(let i=Math.max(0,lastMark);i<=count;i++){
-       const [x,y]=mark(i/1080)
-       if(i%180===0||i===lastMark)inkPen.moveTo(x,y)
+       const [x,y]=mark(i)
+       if(i%6===0||i===lastMark)inkPen.moveTo(x,y)
        else inkPen.lineTo(x,y)
      }
      inkPen.stroke();lastMark=count;inkMap.needsUpdate=true
    }
-   return mark(u)
+   return mark(count)
  }
  const position=()=>letter.localToWorld(V(0,0,.04))
  const pawPos=i=>paws[i].localToWorld(V(0,0,.18))
@@ -5670,7 +5880,7 @@ function makePostBear(){
    box(s,0,0,0,.125,.014,.017,goldTrim);box(s,0,0,0,.014,.125,.017,goldTrim)
  }
  function tick(){
-   const writing=mode==='letter',magic=mode==='spark',party=mode==='party'
+   const writing=mode==='letter',magic=mode==='spark',reading=mode==='read',party=mode==='party'||reading
    const after=magic||mode==='midnight'||mode==='wish'||party
    const t=writing?age:after?6:0
    const sign=seq(t,1.11,1.33),lift=seq(t,1.42,1.37),fold=seq(t,2.68,.94)
@@ -5678,21 +5888,22 @@ function makePostBear(){
    const bow=magic?seq(age,1.98,1.15):mode==='midnight'?1-seq(age,0,1):0
    const flight=magic?starCue.flight:mode==='midnight'?2:0
    const pull=magic?starCue.power*(1-seq(flight,0,.18)):0
-   const give=party?seq(age,1.26,1.54):0
+   const give=reading?1:party?seq(age,1.26,1.54):0
    const jump=sin(PI*hop)
    const breathe=.018*sin(time*3.7)
    root.position.lerpVectors(here,there,hop)
    root.position.y+=1.89*jump
    root.position.x-=.26*jump
    floor.position.set(root.position.x,.058,root.position.z);floor.material.opacity=.82*hop
-   body.rotation.z=-.126*jump+.04*give*sin(time*3)
-   body.position.y=breathe*lift+.026*give*sin(time*4.3)
+   const settle=reading?1-seq(age,0,1):1
+   body.rotation.z=-.126*jump+.04*give*sin(time*3)*settle
+   body.position.y=(breathe*lift+.026*give*sin(time*4.3))*settle
    head.rotation.x=.39*(1-lift)+.042*sin(time*3.31)-.19*jump-.14*bow+.16*seq(flight,.9,1)
    head.rotation.y=.125*sin(time*2.47)*(1-lift)-.32*hop+.21*bow+.36*give
    head.rotation.z=.043*sin(time*2.4)-.094*lift+.18*bow+.19*give
    feet.forEach((f,i)=>{f.rotation.x=-.31*jump+.094*sin(time*3+i)*lift})
-   eyes.forEach((eye,i)=>{eye.scale.y=1-.96*Math.pow(Math.max(0,cos(time*2.42)),68)-.28*pull*i})
-   const writeAt=writing?.788+.21*seq(age,0,1.1):after?.998:.77*((time*.047)%1)
+   eyes.forEach((eye,i)=>{eye.scale.y=Math.max(.03,seq(wake,0,.6)*(1-.96*Math.pow(Math.max(0,cos(time*2.42)),68)-.28*pull*i))})
+   const writeAt=writing?.788+.211*seq(age,0,1.1):after?.999:.77*((time*.047)%1)*seq(wake,0,1)
    const [x,y]=scribble(writeAt)
    const sheetStart=paperPos.set(0,.34,.83)
    letter.position.copy(sheetStart).lerp(end.set(.203,.85,1.03),lift)
@@ -5726,6 +5937,7 @@ function makePostBear(){
    left.lerp(end.set(-.437,.866,.963),sin(fold*PI))
    left.lerp(end.set(-1.015-.087*pull,1.15+.08*pull,.724),bow)
    left.lerp(end.set(-.601,.744,1.031),give)
+   if(reading)note.animate(age,letter,left,right)
    for(let i=0;i<2;i++){
      const s=i?1:-1,arm=arms[i],paw=paws[i].position
      start.set(s*.461,.963,.037)
@@ -5740,12 +5952,12 @@ function makePostBear(){
      o.position.set(.21+r*cos(a),.85+.67*r*sin(a),1.43)
      o.rotation.z=fold*PI;o.scale.setScalar(sin(PI*fold))
    })
-   glow.material.opacity=give*(.23+.12*sin(time*4))
+   glow.material.opacity=give*settle*(.23+.12*sin(time*4))
    rimLight.position.copy(root.position);rimLight.position.z+=1.84;rimLight.position.y+=2.18
    rimLight.intensity=writing?2.15:magic||party?2.36:after?.45:.73
  }
  root.traverse(o=>{if(o.isMesh&&!o.material.transparent&&!o.material.isMeshBasicMaterial){o.castShadow=true;o.receiveShadow=true}})
- return {root,tick,letter,position,pawPos}
+ return {root,tick,letter,position,pawPos,note}
 }
 const teddy=makePostBear()
 function letterShot(){
@@ -5782,7 +5994,7 @@ function createStarlight(){
  const shine=halo(medallion,0,0,.016,1.4,0xffbc42,.7)
  const bookPoint=physicsCover.localToWorld(V(0,.5-694/1096,.009))
  const bookRot=physicsCover.getWorldQuaternion(new T.Quaternion())
- const grip=V(),starHome=V()
+ const grip=V(),drawPaw=V(),starHome=V()
  const flare=halo(glow,0,0,0,1,0xffc456,.95)
  const sparkle=halo(glow,0,0,0,1,0xfffbe3,.9)
  const torch=add(scene,new T.PointLight(0xffba42,0,4.75),0,1,0)
@@ -5823,12 +6035,12 @@ function createStarlight(){
  }
  const bow=ribbon(64,0xffb637),core=ribbon(64,0xffffbc),crescent=ribbon(64,0x6feadf)
  const thread=ribbon(2,0xffefac), tail=ribbon(60,0xff9d28),comet=ribbon(60,0xfffee3)
- const strand=ribbon(48,0xffd979), head=ribbon(2,0xfff19b)
+ const strand=ribbon(2,0xffd979)
  const archMid=halo(glow,2.54,2.42,.85,1.56,0xffb435,.52)
  const pearls=[-1,1].map(()=>halo(glow,0,0,0,.72,0xffc84e,.9))
  const wick=V(),start=V(),curve=V(),rest=new T.Quaternion()
  const endPoint=()=>realCandle.localToWorld(wick.set(0,.795,0))
- const api={flight:-1,power:0,automatic:false,ready:false,grab:null}
+ const api={flight:-1,power:0,automatic:false,ready:false,grab:null,point:medallion.position}
  const duration=1.94
  function path(t,out){
    // A storybook comet: a high arc, a moment suspended above the cake,
@@ -5842,7 +6054,7 @@ function createStarlight(){
  }
  function launch(){
    if(!api.ready||api.flight>=0)return
-   start.copy(teddy.pawPos(1))
+   start.copy(medallion.position)
    api.ready=false;api.grab=null;api.automatic=false;api.flight=0
    clearPins();panel('','')
    music.play('comet')
@@ -5890,7 +6102,7 @@ function createStarlight(){
    if(at(1.13,dt))music.play('stardust')
    if(age>=3.36&&!api.ready){
      api.ready=true
-     panel('小熊','「我来点火，你帮我拉一把星星！」')
+     panel('小熊','「星星就位！拉一下，咱们点蜡烛！」')
      const node=pin('拉住星星，松手点亮蜡烛','',()=>medallion.position,()=>{if(api.ready)api.automatic=true})
      node.className='starpin'
      bind(node)
@@ -5935,7 +6147,8 @@ function createStarlight(){
    if(!orbit)return
    dots=0
    endPoint()
-   grip.copy(teddy.pawPos(0));starHome.copy(teddy.pawPos(1))
+   grip.copy(teddy.pawPos(0));drawPaw.copy(teddy.pawPos(1))
+   starHome.set(grip.x-.75+.27*tension,grip.y+.26,grip.z+.017)
    const point=medallion.position
    if(send<0){
      point.lerp(starHome,rise)
@@ -5969,8 +6182,7 @@ function createStarlight(){
    archMid.position.copy(grip);archMid.material.opacity=.46*a
    thread(.91*a,()=>.011,(f,v)=>{
      if(f!==.5)curvePt(f,v)
-     else if(send<0)v.copy(point)
-     else v.copy(starHome)
+     else v.copy(drawPaw).lerp(point,1-stretch)
    })
    pearls.forEach((o,i)=>{
      curvePt(i,o.position);o.material.opacity=.93*a
@@ -5980,9 +6192,8 @@ function createStarlight(){
      curvePt(i/18,curve)
      speck(curve.x-.19*sin(PI*i/18),curve.y,curve.z+.018,a*(i%3?.027:.075),0xfff4b0,time*.72)
    }
-   const front=V(grip.x-.49,grip.y+.234+.116*tension,grip.z+.029)
-   strand(.96*link,f=>.022+.015*f,(f,v)=>v.lerpVectors(point,front,f))
-   head(link,f=>f===.5?.086:.012,(f,v)=>v.set(front.x+.18*Math.abs(2*f-1)+.051*(1-2*f),front.y+.132*(1-2*f)-.071*Math.abs(2*f-1),front.z))
+   // The hand draws the back of the light. The star itself is the leading tip.
+   strand(.96*link,f=>.018+.013*f,(f,v)=>v.lerpVectors(drawPaw,point,f))
    for(let i=0;i<34;i++){
      const f=(i/34+time*.21)%1, angle=f*tau+i*2.41
      const r=(.23+.65*f)*(1-tension*.44)
@@ -6016,7 +6227,7 @@ const starCue=createStarlight()
 
 </script><script>
 const canvas=$('stage')
-let aspect,mode='start',time=0,age=0,score=0,light=.95,flame=0,wake=0
+let aspect,mode='start',time=0,age=0,score=0,light=0,flame=0,wake=0
 let yaw=0,pitch=0,zoom=1, currentTarget=V(),startEye,startTarget
 let held=false,hold=0,lastSound=-1
 let mix=0,icing=0,creamAmount=0,berries=0,wax=0,transform=0
@@ -6040,7 +6251,7 @@ onresize=resize;resize()
 function home(){
  const mobile=aspect<1
  const center=V(0,.76,mobile?.62:.45)
- let angle=mobile?.863:.56,distance=Math.max(9.92,(mobile?12.1:14.33)/aspect)/.612
+ let angle=mobile?.65:.56,distance=Math.max(9.92,(mobile?11.65:14.33)/aspect)/.612
  const side=mobile?-.059:-.1
  return [V(cos(angle)*sin(side),sin(angle),cos(angle)*cos(side)).multiplyScalar(distance).add(center),center]
 }
@@ -6076,6 +6287,7 @@ function framing(){
  case 'midnight':return shot(.2,1.17,.31,9.95,5.6,.297,.13)
  case 'wish':return shot(0,1.12,.21,4.52,4.78,.27,-.06)
  case 'party':return partyShot()
+ case 'read':return readingShot()
   default:return home()
  }
 }
@@ -6083,14 +6295,14 @@ function aim(dt){
  const [eye,target]=framing(),sph=new T.Spherical().setFromVector3(eye.sub(target))
  sph.theta+=yaw;sph.phi=clamp(sph.phi-pitch,.002,1.525);sph.radius*=zoom
  eye.setFromSpherical(sph).add(target)
- const f=startEye?smooth(clamp(age/.99)):1
+ const f=startEye?seq(age,mode==='wake'?1.08:0,.99):1
  camera.position.copy(eye);currentTarget.copy(target)
  if(f<1){camera.position.lerp(startEye,1-f);currentTarget.lerp(startTarget,1-f)}
  camera.lookAt(currentTarget);camera.updateMatrixWorld()
  pins.forEach(({node,get})=>{
    const v=get().clone().project(camera)
    node.style.left=(v.x+1)*50+'%';node.style.top=(1-v.y)*50+'%'
-   node.style.visibility=f<.84||v.z>1||(mode==='kitchen'&&age<2.14)||(mode==='bake'&&age<1.23)?'hidden':'visible'
+   node.style.visibility=f<.84||v.z>1||(mode==='kitchen'&&age<stockReady)||(mode==='bake'&&age<1.23)?'hidden':'visible'
  })
 }
 function pin(label,icon,get,fn){
@@ -6115,16 +6327,14 @@ function collect(n){
  music.play('win')
 }
 function resetView(){yaw=pitch=0;zoom=1}
-$('reset').onclick=()=>{resetView();$('reset').hidden=true}
 
 function change(next){
  startEye=camera.position.clone();startTarget=currentTarget.clone();resetView()
  held=false;clearPins();mode=next;age=0
  document.body.dataset.scene=mode
- $('reset').hidden=true
  switch(mode){
- case 'start':panel('台灯','「嘘，能帮我把灯关了吗？」');setupCord();break
- case 'wake':wake=0;panel('订书机','「咔哒……等等，先别睡！」');break
+ case 'start':panel('台灯','「嘘，拉一下小红球，叫醒我吧。」');setupCord();break
+ case 'wake':wake=0;panel('台灯','「亮啦，大家醒醒！」');break
  case 'paper':panel('长尾夹','「左边夹好，右边跟上！」');break
  case 'unzip':panel('帆布笔袋','「谁在里面敲门？」');break
  case 'trace':panel('自动铅笔','「我把点点都标好啦！」');break
@@ -6132,8 +6342,9 @@ function change(next){
  case 'dish':panel('荧光笔','「借一下你的午餐盒！」');break
  case 'kitchen':
    collect(1);panel('订书机','「鸡蛋、面粉、黄油……你先点谁？」')
-   ;[['鸡蛋',V(-2.06,.91,1.8)],['面粉',V(2.1,1.21,1.88)],['黄油',V(.77,3.13,-1.72)]].forEach(([name,where],i)=>{
-     const el=pin(name,'',()=>where,()=>order(i));el.classList.add('order')
+   ;[['鸡蛋',()=>eggCrew.userData.egg.getWorldPosition(V())],['面粉',()=>forklift.userData.sack.getWorldPosition(V())],['黄油',()=>derrick.userData.butter.getWorldPosition(V())]].forEach(([name,where],i)=>{
+     const el=pin(name,'',where,()=>order(i));el.classList.add('order')
+     if(i===2)el.classList.add('butter')
    })
    break
  case 'mix':panel('铅笔','「握住我，一起把面糊搅匀吧！」');break
@@ -6152,10 +6363,15 @@ function change(next){
    music.play('blow');music.celebrate(true);magic.fireworks()
    panel('大家',gift.name==='今天的寿星'?'「祝你生日快乐！」':'「'+gift.name+'，生日快乐！」')
    break
+ case 'read':
+   panel('小熊','');music.play('click')
+   teddy.note.prepare()
+   canvas.ariaLabel='给'+gift.name+'。'+gift.letter+'。'+gift.from
+   break
  }
 }
 function order(i){
- if(i<0||calls[i]||mode!=='kitchen'||age<2.1)return
+ if(i<0||calls[i]||mode!=='kitchen'||age<stockReady)return
  calls[i]=true;music.play(['click','draw','lamp'][i])
  const node=pins[i].node;node.classList.add('used');node.disabled=true;node.hidden=true
  $('caption').textContent=['「轻一点，先抱稳再磕。」','「给面粉车让条路！」','「长尾夹，放钩！」'][i]
@@ -6168,18 +6384,10 @@ function nextStep(){
  case 'bake':pullCord();break
  case 'fruit':rotatePlate();break
  case 'spark':starCue.trigger();break
- case 'party':
-   if(age<1.32||$('letter').open)return
-   magic.stop();$('dear').textContent='给'+gift.name+'：';$('words').textContent=gift.letter;$('signed').textContent='—— '+gift.from
-   $('letter').showModal();music.play('click');break
+ case 'party':if(age>=2.68)change('read');break
+ case 'read':teddy.note.turn(1);break
  }
 }
-$('replay').onclick=()=>{
- const url=new URL(location.href);url.searchParams.delete('from')
- if(url.href===location.href)location.reload()
- else location.replace(url.href)
-}
-$('letter').onclose=()=>{if(mode==='party')magic.fireworks()}
 function stir(amount){
  mix=clamp(mix+amount)
  if(time-lastSound>.5){music.play('draw');lastSound=time}
@@ -6190,11 +6398,11 @@ const canRoam=()=>mode==='start'||mode==='party'
 function hit(x,y){
  ray.setFromCamera(new T.Vector2(2*x/innerWidth-1,1-2*y/innerHeight),camera)
  const touches=p=>ray.intersectObject(p,true).length>0
- if(mode==='start')return nextStep
+ if(mode==='start'&&(touches(lamp)||touches(tassel)))return nextStep
  if(mode==='fruit'&&(touches(cake)||touches(bowl)||touches(fruitCrew)))return nextStep
  if(mode==='kitchen')return [stapler,forklift,derrick].map((p,i)=>(touches(p)||(!i&&(touches(eggCrew)||touches(eraser))))?()=>order(i):null).find(Boolean)
  if(mode==='spark'&&touches(teddy.root))return nextStep
- if(mode==='party'&&touches(teddy.root))return nextStep
+ if(mode==='party'&&touches(teddy.letter))return nextStep
 }
 const pointers=new Map()
 let pointerStart=null,pinch=0,rotated=false
@@ -6220,19 +6428,24 @@ canvas.onpointermove=e=>{
  if(mode==='mix')stir(Math.abs(Math.atan2(sin(bearing(x,y)-bearing(prev.x,prev.y)),cos(bearing(x,y)-bearing(prev.x,prev.y))))/12.45)
  if(Math.hypot(x-pointerStart.x,y-pointerStart.y)>6)rotated=true
  if(canRoam()&&rotated){
- $('reset').hidden=false
  yaw=clamp(yaw-(x-prev.x)*.005,-.69,.69)
  pitch=clamp(pitch+(y-prev.y)*.003,-.117,.56)
  }
 }
 canvas.onpointerup=e=>{
  pointers.delete(e.pointerId);held=false
+ if(mode==='read'&&pointerStart?.mode==='read'){
+   const dx=e.clientX-pointerStart.x
+   teddy.note.turn(Math.abs(dx)>25?-Math.sign(dx):e.clientX<innerWidth/2?-1:1)
+   return
+ }
  if(!rotated&&pointerStart?.mode===mode)hit(e.clientX,e.clientY)?.()
 }
 canvas.onpointercancel=e=>{pointers.delete(e.pointerId);held=false}
-canvas.onwheel=e=>{if(canRoam()){$('reset').hidden=false;zoom=clamp(zoom*Math.exp(e.deltaY*.001),.48,1.14)}}
+canvas.onwheel=e=>{if(canRoam())zoom=clamp(zoom*Math.exp(e.deltaY*.001),.48,1.14)}
 window.addEventListener('keydown',e=>{
- if(e.repeat||e.target.closest('button,dialog')||!['Enter',' '].includes(e.key))return
+ if(mode==='read'&&['ArrowLeft','ArrowRight'].includes(e.key))teddy.note.turn(e.key==='ArrowRight'?1:-1)
+ if(e.repeat||e.target.closest('button')||!['Enter',' '].includes(e.key))return
  e.preventDefault()
  if(['mix','frost','wish'].includes(mode))held=true
  else if(mode==='kitchen')order(calls.indexOf(false))
@@ -6250,8 +6463,8 @@ let last=performance.now()
 function loop(now){
  if(renderer.getContext().isContextLost()){last=now;requestAnimationFrame(loop);return}
  const dt=clamp((now-last)*.001,0,.14);last=now;time+=dt;age+=dt
- if(mode==='wake'&&wake<crewEnd)advanceMontage(dt)
- if(mode==='wake'&&age>=crewEnd+1.28)change('paper')
+ if(mode==='wake'&&age>1.28&&wake<crewEnd)advanceMontage(Math.min(dt,age-1.28))
+ if(mode==='wake'&&age>=crewEnd+2.56)change('paper')
  if(mode==='paper')advancePaper(dt)
  if(mode==='unzip')advanceUnzip(dt)
  if(mode==='plan')advancePlan(dt)
@@ -6260,7 +6473,7 @@ function loop(now){
  if(mode==='kitchen'){
    advanceOrders(dt)
    if(!calls.every(Boolean)&&age>3&&Math.floor((age-dt)/7)<Math.floor(age/7)){
-     panel('文具',['「鸡蛋在小车上，谁来碰我一下？」','「面粉还在等，点点袋子吧！」','「轮到我啦，碰一下上面的长尾夹！」'][calls.indexOf(false)])
+     panel('文具',['「鸡蛋在小车上，谁来碰我一下？」','「面粉还在等，点点袋子吧！」','「黄油举高高，就等你点我啦！」'][calls.indexOf(false)])
    }
  }
  if(mode==='mix'&&held)stir(dt*.347)
@@ -6292,7 +6505,8 @@ function loop(now){
    panel('小熊','「喏，写给你的。拆开看看吧！」')
    pin('拆开小熊手里的信','',teddy.position,nextStep).classList.add('post')
  }
- const targetLight=mode==='start'?.98:mode==='wake'?seq(wake,.51,.75)*.82:mode==='bake'?.35+.38*ovenPower:mode==='spark'?.56-.39*seq(age,1.25,2):mode==='wish'?.112:mode==='midnight'?.43:.92
+ if(mode==='read')cueList(dt,[[.46,'zip'],[1.65,'draw'],[2.53,'twinkle']])
+ const targetLight=mode==='start'?0:mode==='wake'?seq(age,.13,.53)*.9:mode==='bake'?.35+.38*ovenPower:mode==='spark'?.56-.39*seq(age,1.25,2):mode==='wish'?.112:mode==='midnight'?.43:.92
  light+=(targetLight-light)*(1-Math.exp(-dt*8.5))
  flame=mode==='wish'?1-hold*.92:mode==='midnight'?seq(age,0,.24):0
  // On slow devices keep the ink and input layers sharp.
@@ -6309,16 +6523,17 @@ function loop(now){
 }
 // Shared checkpoint for an interrupted player.
 const checkpoint=new URL(location.href).searchParams.get('from')
-if(['trace','dish','kitchen','bake','fruit','letter','spark'].includes(checkpoint)){
+if(['trace','dish','kitchen','bake','fruit','letter','spark','party'].includes(checkpoint)){
  wake=crewEnd
  pen.position.set(-4.32,.93,-.83)
  if(!['trace','dish','kitchen'].includes(checkpoint)){
    cooking.fill(1);calls.fill(true);mix=1;collect(1)
  }
- if(['fruit','letter','spark'].includes(checkpoint)){
+ if(['fruit','letter','spark','party'].includes(checkpoint)){
    setting=3;temperature=180;icing=creamAmount=1;collect(2)
  }
- if(checkpoint==='spark'||checkpoint==='letter'){berries=slots=angleTurn=7;collect(3)}
+ if(['letter','spark','party'].includes(checkpoint)){berries=slots=angleTurn=7;collect(3)}
+ if(checkpoint==='party')numbers.map=after
  change(checkpoint)
  window.addEventListener('pointerdown',e=>{if(!e.target.closest('#audio')&&!muted)setAudio(true)},{once:true})
 }else change('start')
