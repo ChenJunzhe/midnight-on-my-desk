@@ -1749,18 +1749,31 @@ function createBlueprint(canvas, onProgress, onFinish) {
     [round,pause,seed]=state;p=ctx;
     return out;
   }
+  // Only the numbered touch targets float above the scene. The ink itself
+  // goes on a texture below the pencil, refreshed when a stroke or fill moves.
+  const artwork=document.createElement('canvas');
+  const paint=artwork.getContext('2d');
+  let revision=0, paintedRound=-1, paintedCursor=-1, paintedFill=-1;
   function render(now) {
     p.setTransform(dpr,0,0,dpr,0,0);p.clearRect(0,0,w,h);
-    p.save();
-    p.translate(w*.5,h*center);p.scale(scale,scale);
-    art();
-    p.restore();
+    const fill=Math.min(470,pause);
+    if(round!==paintedRound||cursor!==paintedCursor||fill!==paintedFill){
+      const overlay=p;
+      p=paint;p.clearRect(-500,-500,1000,1000);art();p=overlay;
+      paintedRound=round;paintedCursor=cursor;paintedFill=fill;revision++;
+    }
     if(round<lines.length&&!closing())markers(now);
   }
   function resize(){
     w=window.innerWidth;h=window.innerHeight;dpr=Math.min(window.devicePixelRatio||1,2);
     ({center,scale}=layout(w,h));
     canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+    // A phone rotation changes the projection, not the texture dimensions.
+    if(!revision){
+      const size=Math.min(1024,Math.max(512,Math.ceil(1250*scale*dpr)));
+      artwork.width=artwork.height=size;
+      paint.setTransform(size/1000,0,0,size/1000,size/2,size/2);
+    }
     release();
   }
   function advance(ms){
@@ -1867,7 +1880,7 @@ function createBlueprint(canvas, onProgress, onFinish) {
   }
   function assist(){if(active){release();connect();}}
   function crop(){return {x:w/2,y:h*center,size:1000*scale,dpr};}
-  return {start,stop,update,assist,targets,status,tip,crop,ink,firstDot};
+  return {start,stop,update,assist,targets,status,tip,crop,ink,firstDot,artwork,get revision(){return revision;}};
 }
 
 </script><script>
@@ -4270,7 +4283,7 @@ function work(dt){
  if(mode==='trace'){
    const writing=blueprint.tip()
    const nib=writing?onSheet(writing.x,writing.y):firstNib()
-   if(writing)nib.y+=writing.lift
+   if(writing){drawOnSheet();nib.y+=writing.lift}
    pen.position.copy(nib)
    pen.quaternion.slerp(writingAngle(nib.x),1-Math.exp(-dt*8))
  }else if(!movingPencil&&pen.visible){
@@ -4579,8 +4592,32 @@ const paperDuration=4.55
 const pageCrew=[-1,1].map(sign=>add(scene,createPageClip(sign)))
 const paperDepth=5.03, paperStart=5.39, paperEnd=.24-paperDepth/2
 const pageTravel=paperStart-paperEnd
-let prepareChart
-function keepSketch(){prepareChart(true)}
+let prepareChart,inkPlane,inkRevision=-1
+function drawOnSheet(){
+ if(!inkPlane){
+   const map=new T.CanvasTexture(blueprint.artwork)
+   map.colorSpace=T.SRGBColorSpace
+   map.generateMipmaps=false;map.minFilter=T.LinearFilter
+   inkPlane=mesh(scene,sheet,new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}))
+   inkPlane.rotation.x=-PI/2
+   inkPlane.renderOrder=-1
+ }
+ if(inkRevision!==blueprint.revision){
+   inkPlane.material.map.needsUpdate=true
+   inkRevision=blueprint.revision
+ }
+ const {x,y,size}=blueprint.crop()
+ inkPlane.position.copy(onSheet(x,y))
+ const span=onSheet(x-size/2,y).distanceTo(onSheet(x+size/2,y))
+ inkPlane.scale.set(span,span,1)
+}
+function keepSketch(){
+ prepareChart(true)
+ if(inkPlane){
+   scene.remove(inkPlane)
+   inkPlane.material.map.dispose();inkPlane.material.dispose();inkPlane=null
+ }
+}
 function sheetPhase(){
  return mode==='paper'?age:['wake','start'].includes(mode)?0:paperDuration
 }
